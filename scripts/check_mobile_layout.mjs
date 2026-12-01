@@ -69,6 +69,12 @@ try {
         };
       });
       if(m.page!==pageId)throw Error(file+" wrong page ID");
+      if(file==="index.html"&&width<=430){
+        const first=await page.locator("#current-temp").boundingBox();
+        if(!first||first.y+first.height>360)throw Error("Current temperature below first-screen target at "+width+"px: "+JSON.stringify(first));
+        const hero=await page.locator(".hero-card").boundingBox();
+        if(!hero||hero.y>145)throw Error("Weather hero starts too far down at "+width+"px: "+JSON.stringify(hero));
+      }
       if(m.documentWidth>width+2||m.bodyWidth>width+2)
         throw Error(file+" overflows "+width+"px: "+JSON.stringify(m));
       if(width<=768){

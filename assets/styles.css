@@ -1336,3 +1336,52 @@ body[data-page=hazards] #fire-map-body.fire-map-expanded .fire-map-bottom{flex:n
 @media(max-width:768px){body[data-page] .page-shortcuts{display:none}.overview .hero-card{min-height:0;padding:17px 14px;gap:15px;border-radius:19px}.overview .hero-main{gap:15px;padding:10px 0;flex-wrap:nowrap}.overview .hero-main .temp-line{font-size:76px}.overview .hero-main .condition{font-size:20px}.overview .hero-main p{font-size:13px}.overview .hero-weather{font-size:55px}.overview .hero-bottom{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.overview .hero-bottom span{font-size:10px}.today-outlook strong{font-size:14px}.today-outlook{padding:12px}.today-preview,.today-sun,.forecast-overview-graph{padding:14px}.today-preview h2,.today-details h2{font-size:20px}.today-details .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.today-details .metric{padding:12px;min-height:105px}.today-details .metric-icon{font-size:20px}.today-details .weather-details-panel{padding:14px}.today-daily-row{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr) 52px;gap:5px;font-size:12px}.today-daily-row strong{font-size:15px}.today-daily-row strong small{font-size:13px}.today-daily-row .today-weather-icon{font-size:23px}.today-hour>span,.today-hour small{font-size:11px}.today-hour>strong{font-size:19px}.today-weather-icon{font-size:26px}.today-sun-times strong{font-size:13px}.today-quick-links a{flex:1 1 135px;text-align:center}.today-quick-links{gap:7px}.mobile-tabs .mobile-tab{min-height:44px}.forecast-overview-graph .card-title-row{margin-bottom:9px}.seven-day .days-list{display:grid;grid-template-columns:1fr;gap:7px}.seven-day .day{display:grid;grid-template-columns:minmax(0,1fr) 31px minmax(0,1fr) minmax(0,.8fr);align-items:center;text-align:left;gap:6px;padding:12px 9px}.seven-day .day .day-icon{font-size:25px}.seven-day .day strong{font-size:14px;white-space:nowrap}.seven-day .day .rain-chance{grid-column:1/-1;text-align:right;font-size:10px;color:var(--muted)}.seven-day .day .rain{font-size:10px;text-align:right}}
 @media(max-width:350px){.overview .hero-main .temp-line{font-size:63px}.overview .hero-weather{font-size:45px}.today-hour-grid{gap:2px}.today-details .metric-value{font-size:21px}.today-daily-row strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.today-primary-link,.today-quick-links a{transition:none}}
+
+/* Weather first: compact chrome, no dashboard preamble above today's conditions. */
+body[data-page="overview"] #overview{margin-top:0}
+body[data-page="overview"] .content{padding-top:16px}
+.today-location{font:750 clamp(20px,3vw,28px)/1.15 Manrope,system-ui;margin:0 0 5px;color:#fff;overflow-wrap:anywhere;letter-spacing:-.4px}
+.overview .hero-top{align-items:flex-start;gap:8px}
+.hero-source-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 10px;position:relative;z-index:1;color:#d2e3f6;text-align:center;font-size:11px}
+.hero-source-line .status-pill{background:#ffffff12;border-color:#ffffff26;color:#e1edfa;font-size:10px;padding:4px 8px;line-height:1.25;min-height:0}
+.hero-source-line .pulse-dot{width:6px;height:6px;margin:0;box-shadow:none}
+.today-safety{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:11px;color:var(--muted);padding:8px 2px;margin:6px 0}
+.today-safety a{color:var(--accent);font-weight:750;text-decoration:underline;text-underline-offset:2px}
+.today-source-details{border:1px solid var(--border);border-radius:12px;background:var(--panel);margin:8px 0;min-width:0}
+.today-source-details summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:9px 12px;font-size:12px;font-weight:750;color:var(--muted)}
+.today-source-details summary::-webkit-details-marker{display:none}
+.today-source-details summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.today-source-details[open] summary .source-chevron{transform:rotate(180deg)}
+#today-source-summary{overflow-wrap:anywhere}
+#today-source-summary[data-health="recent"]{color:var(--green)}
+#today-source-summary[data-health="failed"],#today-source-summary[data-health="stale"],#today-source-summary[data-health="cached"],#today-source-summary[data-health="delayed"]{color:var(--amber)}
+.today-source-details .forecast-integrity{margin:0;border:0;border-top:1px solid var(--border);border-radius:0 0 12px 12px}
+@media(max-width:768px){
+body[data-page="overview"] .topbar,body[data-page="forecast"] .topbar{min-height:0;padding:8px 12px;gap:5px}
+body[data-page="overview"] .topbar .top-heading,body[data-page="forecast"] .topbar .top-heading{gap:0}
+body[data-page="overview"] .top-heading strong,body[data-page="forecast"] .top-heading strong{display:none}
+body[data-page="overview"] .breadcrumb,body[data-page="forecast"] .breadcrumb{font-size:10px;line-height:1.2}
+body[data-page="overview"] .top-actions,body[data-page="forecast"] .top-actions{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:6px}
+body[data-page="overview"] .top-actions .location-picker,body[data-page="forecast"] .top-actions .location-picker{grid-column:auto;height:40px;padding:0 8px}
+body[data-page="overview"] .top-actions .mobile-action,body[data-page="forecast"] .top-actions .mobile-action{width:40px;height:40px;padding:0;min-width:0}
+body[data-page="overview"] .top-actions .control-label,body[data-page="forecast"] .top-actions .control-label{display:none}
+body[data-page="overview"] .top-actions .install-button,body[data-page="forecast"] .top-actions .install-button{grid-column:1/-1;min-height:34px}
+body[data-page="overview"] .content,body[data-page="forecast"] .content{padding:10px 12px 100px}
+body[data-page="forecast"] #forecast{margin-top:4px}
+body[data-page="forecast"] #forecast>.section-header{margin-bottom:8px;gap:6px}
+.overview .hero-card{padding:14px 13px;gap:10px}
+.overview .hero-main{padding:2px 0;gap:14px}
+.overview .hero-main .temp-line{font-size:clamp(58px,17vw,78px)}
+.overview .hero-main .condition{margin:3px 0 0;font-size:19px}
+.overview .hero-main p{margin:2px 0}
+.overview .hero-bottom{padding-top:9px;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.overview .hero-bottom div{min-width:0}
+.overview .hero-bottom span{font-size:9px;line-height:1.25}
+.overview .hero-bottom strong{font-size:12px;overflow-wrap:anywhere}
+.today-outlook{padding:9px 11px;gap:3px}
+.today-outlook strong{font-size:13px}
+.today-outlook-label{font-size:11px}
+.today-quick-links{margin:8px 0;gap:5px}
+.today-quick-links a{padding:6px 8px;font-size:11px;flex:1 1 90px}
+.today-preview{margin:10px 0 16px}
+}

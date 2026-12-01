@@ -165,6 +165,9 @@ function forecastHealth(){
  }
  if(pill){pill.className="forecast-health-pill "+kind;pill.textContent=state.weatherPublished?"SNAPSHOT":kind==="recent"?"MODEL DATA":kind==="delayed"?"DELAYED":kind==="stale"?"STALE":kind==="cached"?"CACHED":kind==="failed"?"CHECK FAILED":"CHECKING";}
  setText("forecast-health-title",title);
+ var summary=$("today-source-summary"),details=$("today-source-details");
+ if(summary){summary.textContent=kind==="recent"?"Weather Data · Model Available":kind==="checking"?"Weather Data · Checking":title;summary.dataset.health=kind;}
+ if(details&&["failed","cached","stale","delayed"].includes(kind)&&details.dataset.autoHealth!==kind){details.open=true;details.dataset.autoHealth=kind;}else if(details&&kind==="recent"){delete details.dataset.autoHealth;}
  setText("forecast-health-detail",detail);
  setText("forecast-model-time",data&&modelEpoch!==null?localClock(data.current.time)+" "+forecastLocalZone(data):"—");
  setText("forecast-checked-time",state.weatherFetchedAt?forecastFetchedClock(data,state.weatherFetchedAt):"—");
