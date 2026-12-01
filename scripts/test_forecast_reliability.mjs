@@ -84,7 +84,7 @@ try{
  if((await page.locator("#forecast-day-details").textContent()).indexOf("Maximum wind gust")<0)throw Error("Selected day details missing");
  if((await page.locator('[data-forecast-day="3"]').getAttribute("aria-pressed"))!=="true")throw Error("Day selection not identified");
  // Failed refresh must retain the last data only with a conspicuous failure state.
- failure=true;await page.locator("#forecast-retry").click();
+ failure=true;await page.locator("#forecast-quick-refresh").click();
  await page.waitForFunction(()=>document.querySelector("#forecast-health-pill").textContent==="CHECK FAILED");
  if((await page.locator("#forecast-next-rain-chance").textContent())==="—")throw Error("Past values disappeared on transient outage");
  // Reload with the provider offline: cache is shown, but NOT as a recent network retrieval.

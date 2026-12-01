@@ -1456,3 +1456,24 @@ body[data-page="alerts"] .settings-card{padding:16px}
 body[data-page="forecast"] .forecast-view-nav{margin:8px 0}
 body[data-page="forecast"] .forecast-overview-graph{margin-top:8px}
 }
+
+/* First-screen layout must stay compact even if source checks fail. */
+.forecast-first-status,.radar-first-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;margin:4px 0 8px;padding:7px 9px;border:1px solid var(--border);border-radius:10px;background:var(--panel);font-size:11px;color:var(--muted)}
+.forecast-first-status a{min-width:0;overflow-wrap:anywhere;color:var(--accent);font-weight:750}
+.forecast-first-status a[data-health="recent"]{color:var(--green)}
+.forecast-first-status a[data-health="cached"],.forecast-first-status a[data-health="stale"],.forecast-first-status a[data-health="delayed"],.forecast-first-status a[data-health="failed"]{color:var(--amber)}
+.forecast-first-status button{flex:none;min-height:32px;padding:0 10px;font-size:11px}
+.radar-first-status .radar-freshness{font-size:10px;padding:5px 8px}
+#today-source-details,#radar-sources,#severe-centre{scroll-margin-top:100px}
+@media(max-width:768px){
+body[data-page="forecast"] .today-safety{font-size:10px;padding:4px 0;margin:3px 0}
+body[data-page="forecast"] .forecast-view-nav{margin:6px 0;padding:3px}
+body[data-page="forecast"] .forecast-view-nav a{padding:8px 3px}
+body[data-page="map-section"] .radar-first-status{padding:4px 8px;min-height:30px}
+body[data-page="map-section"] .map-viewport:not(.map-expanded){height:clamp(315px,52vh,420px);min-height:315px}
+body[data-page="hazards"] .fire-map-head h3{font-size:15px}
+body[data-page="hazards"] .fire-map-statuses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+body[data-page="hazards"] .fire-map-statuses>span{overflow-wrap:anywhere}
+body[data-page="hazards"] .fire-map-statuses>span.fire-feed-disclaimer{grid-column:1/-1}
+body[data-page="hazards"] .fire-map-head .fire-map-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+}

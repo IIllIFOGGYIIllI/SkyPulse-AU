@@ -165,6 +165,15 @@ function forecastHealth(){
  }
  if(pill){pill.className="forecast-health-pill "+kind;pill.textContent=state.weatherPublished?"SNAPSHOT":kind==="recent"?"MODEL DATA":kind==="delayed"?"DELAYED":kind==="stale"?"STALE":kind==="cached"?"CACHED":kind==="failed"?"CHECK FAILED":"CHECKING";}
  setText("forecast-health-title",title);
+ var compact=$("forecast-compact-status");
+ if(compact){
+  compact.textContent=kind==="recent"?"Model Forecast Available":kind==="checking"?"Checking Model Forecast…":title;
+  compact.dataset.health=kind;
+  if(!compact.dataset.bound){compact.dataset.bound="yes";compact.addEventListener("click",function(){var disclosure=$("today-source-details");if(disclosure)disclosure.open=true;});}
+ }
+ var quick=$("forecast-quick-refresh");
+ if(quick&&!quick.dataset.bound){quick.dataset.bound="yes";quick.addEventListener("click",function(){if($("forecast-retry"))$("forecast-retry").click();});}
+
  var summary=$("today-source-summary"),details=$("today-source-details");
  if(summary){summary.textContent=kind==="recent"?"Weather Data · Model Available":kind==="checking"?"Weather Data · Checking":title;summary.dataset.health=kind;}
  if(details){
