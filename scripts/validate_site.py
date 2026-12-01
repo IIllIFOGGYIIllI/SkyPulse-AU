@@ -203,6 +203,9 @@ for tool in tool_pages:
     check(tool + ": no duplicate IDs", len(re.findall(r'\sid="([^"]+)"', page)) == len(set(re.findall(r'\sid="([^"]+)"', page))))
 check("All core pages link to tools", all('href="./tools.html"' in text[p] for p in pages))
 check("New tool shell assets cached", '"./assets/tools.js"' in sw and '"./assets/tools.css"' in sw)
+check("Native-style overview previews exist", all('id="' + id + '"' in text["index.html"] for id in ["today-outlook","today-hour-preview","today-daily-preview","today-sunrise","today-visibility","today-current-uv"]))
+check("Forecast daily chart and dedicated section links exist", 'id="forecast-daily-graph"' in text["forecast.html"] and 'id="hourly-forecast"' in text["forecast.html"] and 'id="forecast-advanced"' in text["forecast.html"])
+check("Overview presentation reuses primary weather payload", "todayVisuals(data)" in js and "function todayVisuals(data)" in js)
 if errors:
     raise SystemExit("SkyPulse page validation FAILED:\n- " + "\n- ".join(errors))
 print("SkyPulse AU validation PASSED — core and tool pages, safety, navigation, PWA caching and notification isolation.")

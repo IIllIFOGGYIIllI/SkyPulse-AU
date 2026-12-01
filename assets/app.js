@@ -255,7 +255,8 @@ function forecastDailyRender(){
  forecastDayDetails();
 }
 function forecastClear(){
- ["current-temp","current-description","feels-like","today-high","today-low","current-date","current-clock",
+ if(document.body.dataset.page==="overview"){var hero=document.querySelector(".hero-card");if(hero)delete hero.dataset.sky;}
+ ["today-outlook","today-visibility","today-current-uv","today-sunrise","today-sunset","today-daylight","current-temp","current-description","feels-like","today-high","today-low","current-date","current-clock",
  "wind-speed","wind-gust","humidity","uv-index","uv-description","rain-total","today-rain","forecast-update",
  "detail-dewpoint","detail-pressure","detail-wind-direction","detail-cloud-cover","detail-sunrise","detail-sunset",
  "tomorrow-date","tomorrow-condition","tomorrow-min","tomorrow-max","tomorrow-rain-chance","tomorrow-rain-amount",
@@ -263,10 +264,43 @@ function forecastClear(){
  "overview-next-rain-chance","overview-next-rain-mm","overview-next-gust","overview-next-temps",
  "forecast-next-rain-chance","forecast-next-rain-mm","forecast-next-gust","forecast-next-temps","forecast-brief-period"]
  .forEach(function(id){setText(id,"—");});
- ["temp-chart","chart-labels","hourly-list","daily-list","forecast-day-details"].forEach(function(id){
+ ["temp-chart","chart-labels","hourly-list","daily-list","forecast-day-details","today-hour-preview","today-daily-preview","forecast-daily-graph"].forEach(function(id){
   if($(id))$(id).textContent="Loading model forecast…";
  });
 }
+
+/* A compact native-app-inspired forecast presentation. No extra network requests. */
+function todayVisuals(data){
+ var c=data.current||{},d=data.daily||{},h=data.hourly||{},hero=document.querySelector(".hero-card");
+ if(hero){var code=forecastFinite(c.weather_code);hero.dataset.sky=code===null||c.is_day==null?"neutral":code>=95?"storm":code>=51?"rain":code>=45?"fog":code===0?(c.is_day===1?"clear-day":"clear-night"):(c.is_day===1?"cloud-day":"cloud-night");}
+ var hi=forecastFinite((d.temperature_2m_max||[])[0]),lo=forecastFinite((d.temperature_2m_min||[])[0]),chance=dailyRainChance(d,h,0),gust=forecastFinite((d.wind_gusts_10m_max||[])[0]);
+ var words=[];if(hi!==null&&lo!==null)words.push("Temperatures from "+Math.round(lo)+"° to "+Math.round(hi)+"°C.");if(chance!==null)words.push("Peak hourly rain chance "+Math.round(chance)+"%.");if(gust!==null)words.push("Gusts up to "+Math.round(gust)+" km/h.");
+ setText("today-outlook",words.join(" ")||"Today's outlook is unavailable.");
+ var hours=forecastHours(data),start=hours.start,idx=(h.time||[]).findLastIndex(t=>typeof t==="string"&&t<=String(c.time||""));
+ var visibility=idx>=0?forecastFinite((h.visibility||[])[idx]):null,uv=idx>=0?forecastFinite((h.uv_index||[])[idx]):null;
+ setText("today-visibility",visibility===null?"—":forecastDisplay(visibility/1000,1," km"));
+ setText("today-current-uv",uv===null?"—":forecastDisplay(uv,1,""));
+ setText("today-sunrise",localClock((d.sunrise||[])[0]));setText("today-sunset",localClock((d.sunset||[])[0]));
+ var rise=Date.parse((d.sunrise||[])[0]+"Z"),set=Date.parse((d.sunset||[])[0]+"Z"),mins=Math.round((set-rise)/60000);
+ setText("today-daylight",Number.isFinite(mins)&&mins>=0&&mins<=1440?Math.floor(mins/60)+"h "+mins%60+"m":"—");
+ if($("today-hour-preview")){
+ $("today-hour-preview").innerHTML=hours.times.slice(0,4).map(function(t,i){var n=start+i,met=weatherMeta((h.weather_code||[])[n],(h.is_day||[])[n]===1),p=forecastFinite((h.precipitation_probability||[])[n]);return '<div class="today-hour" aria-label="'+esc(localClock(t)+" "+met[0])+'"><span>'+esc(localClock(t))+'</span><b class="today-weather-icon" aria-hidden="true">'+met[1]+'</b><strong>'+forecastDisplay((h.temperature_2m||[])[n],0,"°")+'</strong><small>☂ '+(p===null?"—":Math.round(p)+"%")+'</small></div>';}).join("")||'<p class="muted">Hourly model data unavailable.</p>';
+ }
+ if($("today-daily-preview")){
+ $("today-daily-preview").innerHTML=(d.time||[]).slice(0,5).map(function(t,i){var met=weatherMeta((d.weather_code||[])[i],true),p=dailyRainChance(d,h,i);return '<div class="today-daily-row"><span>'+esc(i===0?"Today":localDay(t))+'</span><span aria-label="'+esc(met[0])+'" class="today-weather-icon">'+met[1]+'</span><strong>'+forecastDisplay((d.temperature_2m_max||[])[i],0,"°")+' <small>'+forecastDisplay((d.temperature_2m_min||[])[i],0,"°")+'</small></strong><span class="today-rain">☂ '+(p===null?"—":Math.round(p)+"%")+'</span></div>';}).join("")||'<p class="muted">Daily model data unavailable.</p>';
+ }
+ if($("forecast-daily-graph")){
+  var dates=(d.time||[]).slice(0,7),n=dates.length,high=dates.map((_,i)=>forecastFinite((d.temperature_2m_max||[])[i])),low=dates.map((_,i)=>forecastFinite((d.temperature_2m_min||[])[i])),vals=high.concat(low).filter(v=>v!==null);
+  if(!n||!vals.length){$("forecast-daily-graph").textContent="Daily temperatures unavailable.";return;}
+  var min=Math.min(...vals)-2,max=Math.max(...vals)+2,w=n*86,ht=110;
+  function xy(v,i){return [i*86+43,ht-10-(v-min)*(ht-20)/(max-min)];}
+  function line(arr,cls){var path="",move=true,dots="";arr.forEach(function(v,i){if(v===null){move=true;return;}var p=xy(v,i);path+=(move?"M":"L")+p[0]+","+p[1].toFixed(2)+" ";move=false;dots+='<circle cx="'+p[0]+'" cy="'+p[1].toFixed(2)+'" r="3" class="'+cls+'"/>';});return '<path class="'+cls+'" d="'+path+'"/>'+dots;}
+  var top=dates.map(function(t,i){var met=weatherMeta((d.weather_code||[])[i],true);return '<div><span>'+esc(i===0?"Today":formatDate(t+"T12:00:00Z",{weekday:"short",day:"numeric",timeZone:"UTC"}))+'</span><b aria-label="'+esc(met[0])+'">'+met[1]+'</b><strong>'+forecastDisplay(high[i],0,"°")+'</strong></div>';}).join("");
+  var bottom=dates.map(function(t,i){var p=dailyRainChance(d,h,i);return '<div><strong>'+forecastDisplay(low[i],0,"°")+'</strong><small>☂ '+(p===null?"—":Math.round(p)+"%")+'</small></div>';}).join("");
+  $("forecast-daily-graph").innerHTML='<div class="daily-graph-inner" style="--days:'+n+';--graph-width:'+w+'px"><div class="daily-graph-cols">'+top+'</div><svg class="daily-graph-svg" role="img" aria-label="Model daily high and low temperature trend" viewBox="0 0 '+w+' '+ht+'">'+line(high,"daily-high-line")+line(low,"daily-low-line")+'</svg><div class="daily-graph-cols">'+bottom+'</div></div><p class="daily-graph-key"><span>● Daily High</span><span>● Daily Low</span><span>☂ Peak Hourly Rain Chance</span></p>';
+ }
+}
+
 function forecastRender(data){
  var c=data.current||{},d=data.daily||{},h=data.hourly||{},meta=weatherMeta(c.weather_code,c.is_day===1);
  setText("current-temp",num(c.temperature_2m));setText("current-description",meta[0]);setText("weather-symbol",meta[1]);
@@ -296,7 +330,7 @@ function forecastRender(data){
  setText("detail-sunrise",localClock((d.sunrise||[])[0]));
  setText("detail-sunset",localClock((d.sunset||[])[0]));
  showTomorrow(data);updateOfficialStation();
- forecastSixHours(data);forecastHourlyRender();forecastDailyRender();
+ forecastSixHours(data);forecastHourlyRender();forecastDailyRender();todayVisuals(data);
  window.dispatchEvent(new CustomEvent("skypulse:forecast-loaded",{detail:{
   data:data,checkedAt:state.weatherFetchedAt,location:state.location,
   cached:state.weatherCached,published:state.weatherPublished
@@ -356,7 +390,7 @@ async function loadWeather(){
  var q=new URLSearchParams({
   latitude:loc.lat,longitude:loc.lon,
   current:"temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day,pressure_msl,cloud_cover,dew_point_2m",
-  hourly:"temperature_2m,precipitation_probability,precipitation,weather_code,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,is_day",
+  hourly:"temperature_2m,precipitation_probability,precipitation,weather_code,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,is_day,visibility,uv_index",
   daily:"weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max",
   timezone:"auto",forecast_days:"7"
  });

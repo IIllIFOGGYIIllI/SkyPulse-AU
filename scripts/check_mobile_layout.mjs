@@ -37,7 +37,9 @@ try {
       });
       const response=await page.goto("http://127.0.0.1:8765/"+file,{waitUntil:"domcontentloaded",timeout:30000});
       if(!response?.ok())throw Error(file+" HTTP status "+response?.status());
+      if(file==="index.html"){for(const id of ["today-hour-preview","today-daily-preview","today-outlook","today-sunrise"])if(await page.locator("#"+id).count()!==1)throw Error("Missing mobile overview "+id);}
       if(file==="forecast.html"){
+        if(await page.locator("#forecast-daily-graph").count()!==1)throw Error("Missing daily forecast chart");
         await page.locator("#hourly-list").evaluate(el=>{
           el.innerHTML=Array.from({length:12},(_,i)=>
             '<div class="hour-cell"><small>'+i+':00</small><span>☁</span><strong>22°</strong></div>').join("");
