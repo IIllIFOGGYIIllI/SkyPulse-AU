@@ -77,6 +77,14 @@ try {
         const hero=await page.locator(".hero-card").boundingBox();
         if(!hero||hero.y>145)throw Error("Weather hero starts too far down at "+width+"px: "+JSON.stringify(hero));
       }
+      if(width<=430){
+        const primary={ "radar.html":"#weather-map","hazards.html":"#fire-area-map","forecast.html":"#daily-graph-card","news.html":".news-grid","settings.html":".settings-grid" }[file];
+        if(primary){
+          const rect=await page.locator(primary).boundingBox();
+          const target=file==="hazards.html"?460:file==="radar.html"?290:file==="forecast.html"?550:240;
+          if(!rect||rect.y>target)throw Error(file+" primary content starts too low at "+width+"px: "+JSON.stringify(rect));
+        }
+      }
       if(m.documentWidth>width+2||m.bodyWidth>width+2)
         throw Error(file+" overflows "+width+"px: "+JSON.stringify(m));
       if(width<=768){

@@ -199,3 +199,6 @@ Overview places the location, current temperature and conditions immediately bel
 
 ### Consistent Interface Capitalisation (2 December 2026)
 Weather condition labels, compact card captions, forecast table headers and buttons use consistent title-style capitalisation while explanatory prose and official source content retain original casing. Source freshness automatically collapses after recovering from an automatically opened degraded state, unless the user has interacted with the disclosure. No data or emergency logic changed.
+
+### Content-First Core Layout (2 December 2026)
+All core pages use compact mobile chrome. Radar opens with the map, frame status and playback before provider selection. NSW Hazards prioritises the map, feed status and official warning links. Forecast displays its daily graph before the six-hour summary and has a source disclosure. News and Settings show primary content first. Source attribution, emergency links and controls are retained. Added first-screen layout checks.
