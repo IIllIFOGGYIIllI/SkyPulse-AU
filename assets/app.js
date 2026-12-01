@@ -26,7 +26,7 @@ function message(text){var t=$("toast");t.textContent=text;t.hidden=false;clearT
 function formatDate(d,opt){try{return new Intl.DateTimeFormat("en-AU",opt).format(new Date(d));}catch(e){return "—";}}
 function relTime(value){var delta=Math.max(0,Date.now()-new Date(value).getTime()),mins=Math.round(delta/60000);if(!Number.isFinite(mins))return "unknown";return mins<2?"just now":mins<60?mins+" min ago":Math.round(mins/60)+" h ago";}
 function validUrl(s){try{var u=new URL(s);return u.protocol==="https:"?u.href:null;}catch(e){return null;}}
-function weatherMeta(code,isDay){if(code===null||code===undefined||!Number.isFinite(Number(code)))return ["Conditions unavailable","☁️"];var c=Number(code);if(c===0)return ["Clear sky",isDay?"☀️":"🌙"];if(c<=2)return ["Partly cloudy",isDay?"🌤️":"☁️"];if(c===3)return ["Overcast","☁️"];if(c<=48)return ["Foggy","🌫️"];if(c<=57)return ["Drizzle","🌦️"];if(c<=67)return ["Rain","🌧️"];if(c<=77)return ["Snow","🌨️"];if(c<=82)return ["Rain showers","🌦️"];if(c<=86)return ["Snow showers","🌨️"];if(c===95||c===96||c===99)return ["Thunderstorms","⛈️"];return ["Conditions unavailable","☁️"];}
+function weatherMeta(code,isDay){if(code===null||code===undefined||!Number.isFinite(Number(code)))return ["Conditions unavailable","☁️"];var c=Number(code);if(c===0)return ["Clear Sky",isDay?"☀️":"🌙"];if(c<=2)return ["Partly Cloudy",isDay?"🌤️":"☁️"];if(c===3)return ["Overcast","☁️"];if(c<=48)return ["Foggy","🌫️"];if(c<=57)return ["Drizzle","🌦️"];if(c<=67)return ["Rain","🌧️"];if(c<=77)return ["Snow","🌨️"];if(c<=82)return ["Rain Showers","🌦️"];if(c<=86)return ["Snow Showers","🌨️"];if(c===95||c===96||c===99)return ["Thunderstorms","⛈️"];return ["Conditions unavailable","☁️"];}
 function setText(id,s){var el=$(id);if(el)el.textContent=s;}
 function theme(){document.documentElement.dataset.theme=state.theme;setText("theme-name",state.theme==="dark"?"Dark":"Light");$("theme-button").setAttribute("aria-label",state.theme==="dark"?"Switch to Light Theme":"Switch to Dark Theme");$("theme-button").title=state.theme==="dark"?"Switch to Light Theme":"Switch to Dark Theme";}
 function updateLocationUI(){var l=state.location;setText("heading-location",l.name);setText("settings-location",l.name+(l.region?", "+l.region:""));setText("incident-range","Within "+state.radius+" km of "+l.name);$("location-input").value=l.name;setText("radius-label",state.radius+" km");if($("radius"))$("radius").value=state.radius;updateOfficialStation();if(state.fireDanger)renderFireDanger();}
@@ -167,7 +167,19 @@ function forecastHealth(){
  setText("forecast-health-title",title);
  var summary=$("today-source-summary"),details=$("today-source-details");
  if(summary){summary.textContent=kind==="recent"?"Weather Data · Model Available":kind==="checking"?"Weather Data · Checking":title;summary.dataset.health=kind;}
- if(details&&["failed","cached","stale","delayed"].includes(kind)&&details.dataset.autoHealth!==kind){details.open=true;details.dataset.autoHealth=kind;}else if(details&&kind==="recent"){delete details.dataset.autoHealth;}
+ if(details){
+  if(!details.dataset.manualBound){
+   details.querySelector("summary")?.addEventListener("click",function(){delete details.dataset.autoOpened;details.dataset.manualChoice="yes";});
+   details.dataset.manualBound="yes";
+  }
+  if(["failed","cached","stale","delayed"].includes(kind)&&details.dataset.autoHealth!==kind){
+   if(!details.open){details.open=true;details.dataset.autoOpened="yes";}
+   details.dataset.autoHealth=kind;
+  }else if(kind==="recent"){
+   if(details.dataset.autoOpened==="yes"){details.open=false;delete details.dataset.autoOpened;}
+   delete details.dataset.autoHealth;
+  }
+ }
  setText("forecast-health-detail",detail);
  setText("forecast-model-time",data&&modelEpoch!==null?localClock(data.current.time)+" "+forecastLocalZone(data):"—");
  setText("forecast-checked-time",state.weatherFetchedAt?forecastFetchedClock(data,state.weatherFetchedAt):"—");
@@ -307,7 +319,7 @@ function todayVisuals(data){
 function forecastRender(data){
  var c=data.current||{},d=data.daily||{},h=data.hourly||{},meta=weatherMeta(c.weather_code,c.is_day===1);
  setText("current-temp",num(c.temperature_2m));setText("current-description",meta[0]);setText("weather-symbol",meta[1]);
- setText("feels-like","Feels like "+forecastDisplay(c.apparent_temperature,0,"°C"));
+ setText("feels-like","Feels Like "+forecastDisplay(c.apparent_temperature,0,"°C"));
  setText("today-high",forecastValue(d.temperature_2m_max,0,0,"°"));
  setText("today-low",forecastValue(d.temperature_2m_min,0,0,"°"));
  setText("current-date",localDay(c.time));
@@ -317,11 +329,11 @@ function forecastRender(data){
   "Modelled conditions in "+state.location.name)+
   " · valid at "+localClock(c.time)+" "+forecastLocalZone(data));
  setText("wind-speed",forecastDisplay(c.wind_speed_10m,0," km/h"));
- setText("wind-gust","Modelled gusts "+forecastDisplay(c.wind_gusts_10m,0," km/h"));
+ setText("wind-gust","Modelled Gusts "+forecastDisplay(c.wind_gusts_10m,0," km/h"));
  setText("humidity",forecastDisplay(c.relative_humidity_2m,0,"%"));
  var uv=forecastFinite((d.uv_index_max||[])[0]);
  setText("uv-index",uv===null?"—":forecastDisplay(uv,0,""));
- setText("uv-description",uv===null?"Today's estimated peak":uv>=11?"Extreme · Predicted daily peak":uv>=8?"Very High · Predicted daily peak":uv>=6?"High · Predicted daily peak":uv>=3?"Moderate · Predicted daily peak":"Low · Predicted daily peak");
+ setText("uv-description",uv===null?"Today's Estimated Peak":uv>=11?"Extreme · Predicted Daily Peak":uv>=8?"Very High · Predicted Daily Peak":uv>=6?"High · Predicted Daily Peak":uv>=3?"Moderate · Predicted Daily Peak":"Low · Predicted Daily Peak");
  setText("rain-total",forecastValue(d.precipitation_sum,0,1,"mm"));
  var rainChance=dailyRainChance(d,h,0);
  setText("today-rain",rainChance===null?"—":Math.round(rainChance)+"%");

@@ -74,14 +74,14 @@ function chart(values,caption){
 async function extended(){
  const loc=location(),r=await network(forecast(loc,{daily:"temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max",forecast_days:14}));const d=times(r.data,"daily");
  chart(d.temperature_2m_max||[],"Daily maximum model temperature · "+loc.name);
- table(["Date","Min °C","Max °C","Rain mm","Peak rain chance %","Gust km/h"],rows(d,["temperature_2m_min","temperature_2m_max","precipitation_sum","precipitation_probability_max","wind_gusts_10m_max"],14));label(r,"Open-Meteo Best Match · "+loc.name+" · "+tz(r.data)+" · Later days generally more uncertain");
+ table(["Date","Min °C","Max °C","Rain mm","Peak Rain Chance %","Gust km/h"],rows(d,["temperature_2m_min","temperature_2m_max","precipitation_sum","precipitation_probability_max","wind_gusts_10m_max"],14));label(r,"Open-Meteo Best Match · "+loc.name+" · "+tz(r.data)+" · Later days generally more uncertain");
 }
 async function ensemble(){
  const loc=location(),r=await network(url("ensemble-api.open-meteo.com","/v1/ensemble",loc,{hourly:"temperature_2m",models:"gfs025",forecast_days:3,timezone:"auto"}),60*60000,6*3600000);
  const h=times(r.data),members=Object.keys(h).filter(k=>/^temperature_2m_member\d+/.test(k)&&Array.isArray(h[k]));
  if(!members.length)throw Error("No individual ensemble members returned");
  const all=h.time.slice(0,72).map((t,i)=>{const s=memberRange(members.map(k=>h[k][i]));return [hour(t),format(s?.min),format(s?.max),s?.count??0];});
- table(["Local valid time","Member min °C","Member max °C","Available members"],all);label(r,"Open-Meteo · NOAA GFS ensemble · "+loc.name+" · "+tz(r.data)+" · Range of available members, not measured accuracy");
+ table(["Local Valid Time","Member Min °C","Member Max °C","Available Members"],all);label(r,"Open-Meteo · NOAA GFS ensemble · "+loc.name+" · "+tz(r.data)+" · Range of available members, not measured accuracy");
 }
 const layers={temperature_2m:["Temperature","°C"],wind_speed_10m:["Wind","km/h"],precipitation:["Hourly precipitation","mm"],pressure_msl:["Pressure","hPa"],cloud_cover:["Cloud cover","%"],relative_humidity_2m:["Humidity","%"]};
 function renderGrid(){
@@ -91,7 +91,7 @@ function renderGrid(){
  const chip=el("div",null,"tool-map-chip");if(field==="wind_speed_10m"&&finite(dir)){const arrow=el("span","↑","tool-map-arrow");arrow.style.transform="rotate("+((dir+180)%360)+"deg)";chip.append(arrow);}chip.append(document.createTextNode(format(v,0)+" "+unit));
  const marker=L.marker([point.lat,point.lon],{icon:L.divIcon({className:"tool-map-marker",html:chip,iconSize:[86,28],iconAnchor:[43,14]})});marker.bindTooltip(name+" · "+format(v)+" "+unit);marker.addTo(markers);
  }});
- table(["Latitude","Longitude","Valid time UTC",name+" "+unit,"Wind from °"],result);
+ table(["Latitude","Longitude","Valid Time UTC",name+" "+unit,"Wind From °"],result);
  label(grid.result,"Open-Meteo · "+grid.loc.name+" · Sampled model grid, not radar");
 }
 async function weatherMap(){
@@ -104,13 +104,13 @@ async function weatherMap(){
 ["map-metric","map-hour"].forEach(id=>$(id)?.addEventListener("change",()=>{markers?.clearLayers();renderGrid();}));
 async function air(){
  const loc=location(),keys=["pm2_5","pm10","ozone","nitrogen_dioxide","sulphur_dioxide","carbon_monoxide"],r=await network(url("air-quality-api.open-meteo.com","/v1/air-quality",loc,{hourly:keys.join(","),forecast_hours:24,timezone:"auto"}),30*60000,3*3600000),h=times(r.data);
- table(["Local time",...keys.map(k=>k.replaceAll("_"," ")+" µg/m³")],rows(h,keys,24));chart(h.pm2_5||[],"Modelled PM2.5 hourly concentration · µg/m³");label(r,"Open-Meteo · Copernicus Atmosphere Monitoring Service (CAMS) · "+loc.name+" · "+tz(r.data));
+ table(["Local Time",...keys.map(k=>k.replaceAll("_"," ")+" µg/m³")],rows(h,keys,24));chart(h.pm2_5||[],"Modelled PM2.5 hourly concentration · µg/m³");label(r,"Open-Meteo · Copernicus Atmosphere Monitoring Service (CAMS) · "+loc.name+" · "+tz(r.data));
 }
 function value(id){const e=$(id);if(!e||e.value.trim()===""||!e.checkValidity())throw Error("Check "+id.replaceAll("-"," ")+" input");return Number(e.value);}
 async function marine(){
  if(!$("marine-confirm").checked)throw Error("Confirm a water coordinate first");
  const loc={lat:value("marine-lat"),lon:value("marine-lon")},keys=["wave_height","wave_direction","wave_period","swell_wave_height","swell_wave_direction","sea_surface_temperature","ocean_current_velocity","ocean_current_direction"],r=await network(url("marine-api.open-meteo.com","/v1/marine",loc,{hourly:keys.join(","),forecast_days:3,timezone:"auto",cell_selection:"sea"}),30*60000,3*3600000),h=times(r.data);
- table(["Local time","Wave m","Wave from °","Period s","Swell m","Swell from °","Sea °C","Current km/h","Current °"],rows(h,keys,72));label(r,"Open-Meteo marine models · Requested "+loc.lat+", "+loc.lon+" · model cell "+r.data.latitude+", "+r.data.longitude+" · "+tz(r.data)+" · Not navigation advice");
+ table(["Local Time","Wave m","Wave From °","Period s","Swell m","Swell From °","Sea °C","Current km/h","Current °"],rows(h,keys,72));label(r,"Open-Meteo marine models · Requested "+loc.lat+", "+loc.lon+" · model cell "+r.data.latitude+", "+r.data.longitude+" · "+tz(r.data)+" · Not navigation advice");
 }
 async function history(){
  const loc=location(),days=Number($("history-days").value),end=new Date(Date.now()-7*86400000),start=new Date(end.getTime()-(days-1)*86400000),date=d=>d.toISOString().slice(0,10),keys=["temperature_2m_min","temperature_2m_max","precipitation_sum"],r=await network(url("archive-api.open-meteo.com","/v1/archive",loc,{start_date:date(start),end_date:date(end),daily:keys.join(","),timezone:"auto"}),24*3600000,7*86400000),d=times(r.data,"daily");
@@ -122,7 +122,7 @@ async function activity(){
  const loc=location(),rul={min:value("activity-min"),max:value("activity-max"),rain:value("activity-rain"),gust:value("activity-gust")};if(rul.min>rul.max)throw Error("Minimum temperature must not exceed maximum");
  const keys=["temperature_2m","precipitation_probability","wind_gusts_10m","is_day"],r=await network(forecast(loc,{hourly:keys.join(","),forecast_hours:48})),h=times(r.data);
  const now=Date.now(),offset=Number(r.data.utc_offset_seconds);if(!Number.isFinite(offset))throw Error("Forecast timezone missing");const upcoming=h.time.map((t,i)=>({t,i})).filter(x=>Date.parse(x.t+":00Z")-offset*1000>=now-3600000);
- const matching=upcoming.filter(x=>activityMatch(h,x.i,rul));stats([["Matching daylight hours",matching.length+" / "+upcoming.length]]);if(matching.length)table(["Local time","Temperature °C","Rain chance %","Gust km/h"],matching.map(({t,i})=>[hour(t),...keys.slice(0,3).map(k=>format(h[k][i]))]));else out().append(el("p","No matching hours in the available model forecast. This is not a warning or safety assessment."));
+ const matching=upcoming.filter(x=>activityMatch(h,x.i,rul));stats([["Matching daylight hours",matching.length+" / "+upcoming.length]]);if(matching.length)table(["Local Time","Temperature °C","Rain Chance %","Gust km/h"],matching.map(({t,i})=>[hour(t),...keys.slice(0,3).map(k=>format(h[k][i]))]));else out().append(el("p","No matching hours in the available model forecast. This is not a warning or safety assessment."));
  label(r,"Open-Meteo · "+loc.name+" · "+tz(r.data)+" · Personal thresholds only");
 }
 function saveFavorite(l){if(!locOK(l))throw Error("Invalid location");const f=favorites();if(f.some(x=>key(x)===key(l))){stat("This location is already saved.");return;}if(f.length>=5)throw Error("Five saved locations maximum; remove one first");if(!put(favKey,[...f,l]))throw Error("Browser storage unavailable");selected=key(l);redrawLocations();stat(l.name+" saved on this device.");}
@@ -134,14 +134,14 @@ $("favorite-activate")?.addEventListener("click",()=>action(()=>{const p=prefs()
 async function compare(){
  const locs=favorites();if(!locs.length)throw Error("Save a location first");const u="https://api.open-meteo.com/v1/forecast?"+new URLSearchParams({latitude:locs.map(l=>l.lat).join(","),longitude:locs.map(l=>l.lon).join(","),current:"temperature_2m,apparent_temperature,wind_speed_10m,precipitation",timezone:"auto"}),r=await network(u),data=Array.isArray(r.data)?r.data:[r.data];
  if(data.length!==locs.length)throw Error("Location comparison response incomplete");
- table(["Location","Valid local time","Temperature °C","Feels like °C","Wind km/h","Model interval rain mm"],locs.map((l,i)=>{const c=data[i]?.current;return [l.name,hour(c?.time||"Unavailable"),...["temperature_2m","apparent_temperature","wind_speed_10m","precipitation"].map(k=>format(c?.[k]))];}));label(r,"Open-Meteo · Location-specific model estimates, not observations");
+ table(["Location","Valid Local Time","Temperature °C","Feels Like °C","Wind km/h","Model Interval Rain mm"],locs.map((l,i)=>{const c=data[i]?.current;return [l.name,hour(c?.time||"Unavailable"),...["temperature_2m","apparent_temperature","wind_speed_10m","precipitation"].map(k=>format(c?.[k]))];}));label(r,"Open-Meteo · Location-specific model estimates, not observations");
 }
 async function status(){
  const feeds=[["NSW RFS Incidents","rfs.json","features"],["Fire Danger and Bans","fdr.json","districts"],["RFS CAP Warnings","rfs-alerts.json","alerts"],["BOM RSS","bom.json","warnings"],["WMO Publication Index","wmo-bom.json","entries"]];
  async function json(path){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);try{const r=await fetch(path,{signal:ctrl.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}finally{clearTimeout(timer);}}
  const data=await Promise.allSettled([json("./app-version.json"),...feeds.map(f=>json("./data/"+f[1]))]);const v=data[0].status==="fulfilled"?data[0].value:null;
  stats([["Published release",v?.version||"Unverified"],["Published at",v?.deployed_at?stamp(Date.parse(v.deployed_at)):"—"],["Connection",navigator.onLine?"Online":"Offline"]]);
- table(["Source","Snapshot state","Retrieved","Age"],feeds.map((f,i)=>{const d=data[i+1].status==="fulfilled"?data[i+1].value:null,t=Date.parse(d?.retrieved_at),age=Date.now()-t,ok=d&&!d.error&&Array.isArray(d[f[2]])&&Number.isFinite(t)&&age>=-60000;return [f[0],!ok?"Unavailable":age>180*60000?"Stale":age>90*60000?"Delayed":"Recent",ok?stamp(t):"—",ok?Math.max(0,Math.round(age/60000))+" min":"—"];}));stat("Checked "+stamp(Date.now())+" · Availability is not evidence of safety. Check official authorities.");
+ table(["Source","Snapshot State","Retrieved","Age"],feeds.map((f,i)=>{const d=data[i+1].status==="fulfilled"?data[i+1].value:null,t=Date.parse(d?.retrieved_at),age=Date.now()-t,ok=d&&!d.error&&Array.isArray(d[f[2]])&&Number.isFinite(t)&&age>=-60000;return [f[0],!ok?"Unavailable":age>180*60000?"Stale":age>90*60000?"Delayed":"Recent",ok?stamp(t):"—",ok?Math.max(0,Math.round(age/60000))+" min":"—"];}));stat("Checked "+stamp(Date.now())+" · Availability is not evidence of safety. Check official authorities.");
 }
 const tasks={"intelligence":extended,"weather-maps":weatherMap,"air-quality":air,"marine":marine,"history":history,"activities":activity,"locations":compare,"status":status};
 async function run(fn){

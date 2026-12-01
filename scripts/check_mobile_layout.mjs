@@ -71,6 +71,8 @@ try {
       if(m.page!==pageId)throw Error(file+" wrong page ID");
       if(file==="index.html"&&width<=430){
         const first=await page.locator("#current-temp").boundingBox();
+        const heading=await page.locator("#today-source-details summary").count();
+        if(heading!==1)throw Error("Missing weather freshness disclosure");
         if(!first||first.y+first.height>360)throw Error("Current temperature below first-screen target at "+width+"px: "+JSON.stringify(first));
         const hero=await page.locator(".hero-card").boundingBox();
         if(!hero||hero.y>145)throw Error("Weather hero starts too far down at "+width+"px: "+JSON.stringify(hero));

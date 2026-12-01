@@ -196,3 +196,6 @@ The ad-free Overview now prioritises current conditions, model-derived daily out
 
 ### Weather-first mobile layout (2 December 2026)
 Overview places the location, current temperature and conditions immediately below a compact toolbar. Source status stays inline; detailed freshness opens on demand and automatically expands on stale, cached, delayed or failed data. Official warning links and emergency phone information remain visible below the weather hero, with full disclaimer retained. Forecast uses compact chrome and moves technical source details below the primary outlook. Mobile checks now enforce first-screen placement of the temperature and hero at 320–430px widths. No advertising or new data calls added.
+
+### Consistent Interface Capitalisation (2 December 2026)
+Weather condition labels, compact card captions, forecast table headers and buttons use consistent title-style capitalisation while explanatory prose and official source content retain original casing. Source freshness automatically collapses after recovering from an automatically opened degraded state, unless the user has interacted with the disclosure. No data or emergency logic changed.

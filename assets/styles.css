@@ -1385,3 +1385,17 @@ body[data-page="forecast"] #forecast>.section-header{margin-bottom:8px;gap:6px}
 .today-quick-links a{padding:6px 8px;font-size:11px;flex:1 1 90px}
 .today-preview{margin:10px 0 16px}
 }
+
+/* Consistent title-style UI typography; explanatory prose and source text retain original casing. */
+body[data-page] .hero-main .condition,body[data-page] .hero-main #feels-like,
+body[data-page] .today-outlook-label,body[data-page] .hero-bottom span,
+body[data-page] .forecast-integrity-times b,body[data-page] .metric-top,
+body[data-page] .metric-sub,body[data-page] .detail-item>span,
+body[data-page] .tomorrow-facts>div>span,body[data-page] .forecast-day-metrics>div>span,
+body[data-page] .today-sun-times span,body[data-page] .day .rain-chance,
+body[data-page] .next-six-grid>div>span,body[data-page] .forecast-brief-grid>div>span,
+body[data-page] .today-quick-links a,body[data-page] .forecast-view-nav a,
+body[data-page] .source-badge,body[data-tool] .tool-table th,
+body[data-tool] .tool-stat>span{ text-transform:capitalize }
+body[data-page] .hero-source-line .status-pill{gap:5px}
+body[data-page] .hero-top .mini-tag.subtle{letter-spacing:.08em}
