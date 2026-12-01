@@ -109,7 +109,19 @@ try {
     await context.close();
     console.log("All six SkyPulse pages passed at "+width+"px.");
   }
-  console.log("SkyPulse six-page responsive browser checks PASSED.");
+  const extraContext=await browser.newContext({viewport:{width:390,height:800},isMobile:true,hasTouch:true});
+  for(const file of ["tools.html","intelligence.html","weather-maps.html","air-quality.html","marine.html","history.html","activities.html","locations.html","status.html"]){
+    const page=await extraContext.newPage();
+    await page.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
+    const response=await page.goto("http://127.0.0.1:8765/"+file,{waitUntil:"domcontentloaded"});
+    if(!response?.ok())throw Error(file+" failed to load");
+    const rect=await page.locator(file==="tools.html"?".tool-grid":".tool-panel").boundingBox();
+    if(!rect||rect.y>280)throw Error(file+" tool starts too far down: "+JSON.stringify(rect));
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error(file+" mobile overflow");
+    await page.close();
+  }
+  await extraContext.close();
+  console.log("SkyPulse core and extended page responsive checks PASSED.");
 } finally {
   if(browser)await browser.close();
   server.kill("SIGTERM");
