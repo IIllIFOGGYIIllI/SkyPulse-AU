@@ -39,7 +39,7 @@ function createChart(hours,values,mode){
  var config=configs[mode]||configs.temperature;
  var list=(values||[]).map(function(v){return v==null||!Number.isFinite(Number(v))?null:Number(v);});
  var available=list.filter(function(v){return v!==null;});
- if(!available.length||!hours.length){$("temp-chart").innerHTML='<p class="muted">No '+esc(config.label.toLowerCase())+' data available for this period.</p>';setText("chart-labels","");return;}
+ if(!available.length||!hours.length){if($("hour-chart-inspector"))$("hour-chart-inspector").hidden=true;$("temp-chart").innerHTML='<p class="muted">No '+esc(config.label.toLowerCase())+' data available for this period.</p>';setText("chart-labels","");return;}
  var lo=Math.min.apply(null,available),hi=Math.max.apply(null,available),span=Math.max(4,hi-lo);
  var min=mode==="rain"?0:Math.floor(lo-Math.max(1,span*.15));
  var max=mode==="rain"?100:Math.ceil(hi+Math.max(1,span*.15));
@@ -59,6 +59,7 @@ function createChart(hours,values,mode){
  var dataPaths=paths.map(function(p){return '<path d="'+p+'" fill="none" stroke="'+config.color+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';}).join("");
  var dots=segments.filter(function(part){return part.length===1;}).map(function(part){return '<circle cx="'+part[0][0].toFixed(2)+'" cy="'+part[0][1].toFixed(2)+'" r="3" fill="'+config.color+'"/>';}).join("");
  $("temp-chart").innerHTML='<svg role="img" aria-label="'+esc(config.label)+' modelled forecast for the next 24 hours. Minimum '+esc(String(lo.toFixed(1)))+' and maximum '+esc(String(hi.toFixed(1)))+' '+esc(config.unit)+'." viewBox="0 0 600 185" preserveAspectRatio="xMidYMid meet">'+guides+dataPaths+dots+'</svg>';
+ renderHourInspector(hours,list,config);
  var indexes=[0,6,12,18,23].filter(function(i){return i<hours.length;});
  $("chart-labels").innerHTML=indexes.map(function(i){return "<span>"+esc(localClock(hours[i]))+"</span>";}).join("");
 }
@@ -235,13 +236,15 @@ function forecastHourlyRender(){
  $("hourly-list").innerHTML=range.times.map(function(t,i){
   var idx=start+i,condition=weatherMeta((h.weather_code||[])[idx],(h.is_day||[])[idx]===1),p=forecastFinite((h.precipitation_probability||[])[idx]),
   rain=forecastFinite((h.precipitation||[])[idx]),gust=forecastFinite((h.wind_gusts_10m||[])[idx]);
-  return '<div class="hour-cell" aria-label="'+esc(localDay(t)+" "+localClock(t)+": "+condition[0])+'"><small>'+
-  esc(i===0?"Next · "+localClock(t):localClock(t))+'</small><span class="hour-icon" aria-hidden="true">'+condition[1]+'</span>'+
+  return '<button type="button" class="hour-cell" data-hour-index="'+i+'" aria-pressed="false" aria-label="'+esc(localDay(t)+" "+localClock(t)+": "+condition[0])+'"><small>'+
+  esc(i===0?"Next · "+localClock(t):localClock(t))+'</small><span class="hour-icon" aria-hidden="true">'+skyIcon((h.weather_code||[])[idx],(h.is_day||[])[idx]===1)+'</span>'+
   '<strong>'+forecastDisplay((h.temperature_2m||[])[idx],0,"°")+'</strong>'+
   '<span class="hour-rain">☂ Chance '+(p===null?"—":Math.round(p)+"%")+'</span>'+
   '<span class="hour-secondary">Rain '+forecastDisplay(rain,1," mm")+'</span>'+
-  '<span class="hour-secondary">Gust '+forecastDisplay(gust,0," km/h")+'</span></div>';
+  '<span class="hour-secondary">Gust '+forecastDisplay(gust,0," km/h")+'</span></button>';
  }).join("");
+ $("hourly-list").querySelectorAll("[data-hour-index]").forEach(b=>b.addEventListener("click",()=>{var i=Number(b.dataset.hourIndex);renderHourDetail(i);var slider=$("hour-chart-range");if(slider){slider.value=String(i);slider.dispatchEvent(new Event("input"));}}));
+ if(range.times.length)renderHourDetail(0);
  if(!range.times.length)$("hourly-list").textContent="Hourly forecast temporarily unavailable.";
 }
 function forecastDayDetails(){
@@ -261,7 +264,7 @@ function forecastDayDetails(){
  ];
  $("forecast-day-details").innerHTML='<h4>'+esc(localDay(date))+' · '+esc(met[0])+'</h4><p>Model-based outlook for this date. Daily totals and probabilities are estimates and may change.</p>'+
  '<div class="forecast-day-metrics">'+fields.map(function(f){return '<div><span>'+esc(f[0])+'</span><strong>'+esc(f[1])+'</strong></div>';}).join("")+'</div>';
- document.querySelectorAll("[data-forecast-day]").forEach(function(el){var active=Number(el.dataset.forecastDay)===i;el.setAttribute("aria-pressed",String(active));});
+ document.querySelectorAll("[data-forecast-day],[data-graph-day]").forEach(function(el){var active=Number(el.dataset.forecastDay??el.dataset.graphDay)===i;el.setAttribute("aria-pressed",String(active));});
 }
 function forecastDailyRender(){
  if(!$("daily-list")||!state.weather)return;
@@ -269,7 +272,7 @@ function forecastDailyRender(){
  $("daily-list").innerHTML=(d.time||[]).slice(0,7).map(function(t,i){
   var info=weatherMeta((d.weather_code||[])[i],true),rain=forecastFinite((d.precipitation_sum||[])[i]),chance=dailyRainChance(d,h,i);
   return '<button type="button" class="day" data-forecast-day="'+i+'" aria-pressed="'+(i===state.forecastDayIndex?'true':'false')+'" aria-label="'+esc(localDay(t)+" forecast details")+'">'+
-  '<small>'+esc(i===0?"Today":localDay(t))+'</small><span class="day-icon" aria-hidden="true">'+info[1]+'</span>'+
+  '<small>'+esc(i===0?"Today":localDay(t))+'</small><span class="day-icon" aria-hidden="true">'+skyIcon((d.weather_code||[])[i],true)+'</span>'+
   '<strong>'+forecastDisplay((d.temperature_2m_max||[])[i],0,"°")+' <span class="min">'+forecastDisplay((d.temperature_2m_min||[])[i],0,"°")+'</span></strong>'+
   '<span class="rain">☂ '+(rain===null?"—":forecastDisplay(rain,1," mm"))+'</span><span class="rain-chance">Peak hourly rain '+(chance===null?"—":forecastDisplay(chance,0,"%"))+'</span></button>';
  }).join("");
@@ -279,6 +282,7 @@ function forecastDailyRender(){
  forecastDayDetails();
 }
 function forecastClear(){
+ if($("hour-chart-inspector"))$("hour-chart-inspector").hidden=true;if($("today-wind-compass"))$("today-wind-compass").hidden=true;renderLunar(null);setText("hour-detail-panel","Loading Model Forecast…");putSkyIcon("weather-symbol",null,false);putSkyIcon("tomorrow-icon",null,false);
  if(document.body.dataset.page==="overview"){var hero=document.querySelector(".hero-card");if(hero)delete hero.dataset.sky;}
  ["today-outlook","today-visibility","today-current-uv","today-sunrise","today-sunset","today-daylight","current-temp","current-description","feels-like","today-high","today-low","current-date","current-clock",
  "wind-speed","wind-gust","humidity","uv-index","uv-description","rain-total","today-rain","forecast-update",
@@ -294,9 +298,83 @@ function forecastClear(){
 }
 
 /* A compact native-app-inspired forecast presentation. No extra network requests. */
+
+/* Original vector weather symbols: no external images, fonts or requests. */
+function skyIcon(code,isDay){
+ var n=forecastFinite(code),cloud='<path class="sky-cloud" d="M18 43a9 9 0 0 1 1-18 13 13 0 0 1 25-2 10 10 0 0 1 0 20Z" fill="#cbdced" stroke="#93afc8" stroke-width="1.5"/>',
+ sun='<g class="sky-sun" stroke="#ffc451" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="29" r="12" fill="#ffd56a"/><path d="M32 7v5m0 34v5M10 29h5m34 0h5M16 13l4 4m24 24 4 4M48 13l-4 4M20 41l-4 4"/></g>',
+ moon='<path class="sky-moon" d="M39 10a21 21 0 1 0 14 32A23 23 0 0 1 39 10Z" fill="#d8e8ff" stroke="#a8c1df" stroke-width="1.5"/>',
+ rain='<g class="sky-rain" stroke="#55baff" stroke-width="3" stroke-linecap="round"><path d="M23 47l-3 7m14-7-3 7m14-7-3 7"/></g>',snow='<g class="sky-rain" fill="#e6f2ff"><circle cx="22" cy="50" r="2.5"/><circle cx="34" cy="54" r="2.5"/><circle cx="46" cy="49" r="2.5"/></g>',fog='<g stroke="#b5cbdc" stroke-width="3" stroke-linecap="round"><path d="M12 42h40M19 49h29M10 56h36"/></g>',bolt='<path d="m34 39-9 13h9l-4 10 17-17h-10l5-6Z" fill="#ffd05d"/>';
+ var art=n===null?'<circle cx="32" cy="32" r="22" fill="none" stroke="#93afc8" stroke-width="2"/><path d="M26 25c0-9 17-9 17 0 0 6-10 6-10 13m0 7v2" fill="none" stroke="#93afc8" stroke-width="3" stroke-linecap="round"/>':n===0?(isDay?sun:moon):n<=2?'<g transform="translate(-6 -7) scale(.82)">'+(isDay?sun:moon)+'</g>'+cloud:n===3?cloud:n<=48?cloud+fog:n>=95?cloud+rain+bolt:n>=71&&n<=77||n>=85&&n<=86?cloud+snow:cloud+rain;
+ return '<svg class="sky-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+art+'</svg>';
+}
+function putSkyIcon(id,code,isDay){var el=$(id);if(el)el.innerHTML=skyIcon(code,isDay);}
+function lunarApprox(date){
+ var t=Date.parse(String(date||"").slice(0,10)+"T12:00:00Z");
+ if(!Number.isFinite(t))return null;
+ var cycle=29.530588853,age=((t-Date.UTC(2000,0,6,18,14))/86400000%cycle+cycle)%cycle,
+ p=age/cycle,illum=(1-Math.cos(2*Math.PI*p))/2;
+ var labels=["New Moon","Waxing Crescent","First Quarter","Waxing Gibbous","Full Moon","Waning Gibbous","Last Quarter","Waning Crescent"];
+ return {age:age,illum:illum,phase:labels[Math.round(p*8)%8],waxing:p<.5};
+}
+function renderLunar(date){
+ if(!$("today-moon-phase"))return;
+ var m=lunarApprox(date);
+ if(!m){["today-moon-phase","today-moon-age","today-moon-illumination"].forEach(id=>setText(id,"—"));$("today-moon-lit").setAttribute("d","");return;}
+ setText("today-moon-phase",m.phase+" (Approx.)");setText("today-moon-age","Lunar Age: "+m.age.toFixed(1)+" Days");setText("today-moon-illumination","Illumination: ~"+Math.round(m.illum*100)+"%");
+ var x=27*Math.abs(1-2*m.illum),outer=m.waxing?0:1,inner=m.illum>=.5?outer:1-outer;
+ $("today-moon-lit").setAttribute("d",m.illum<.0001?"":"M32 5 A27 27 0 0 "+outer+" 32 59 A"+Math.max(.01,x)+" 27 0 0 "+inner+" 32 5 Z");
+}
+function renderHourInspector(hours,list,config){
+ var panel=$("hour-chart-inspector"),range=$("hour-chart-range");if(!panel||!range)return;
+ panel.hidden=!hours.length;if(!hours.length)return;
+ range.max=String(hours.length-1);range.value=String(Math.min(Number(range.value)||0,hours.length-1));
+ function select(i){
+  i=Math.max(0,Math.min(hours.length-1,i));range.value=String(i);
+  var value=list[i],text=localClock(hours[i])+" · "+(value===null?"Unavailable":value.toFixed(config.unit==="%"?0:1)+" "+config.unit);
+  setText("hour-chart-output",text);range.setAttribute("aria-valuetext",text);
+  document.querySelectorAll("[data-hour-index]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.hourIndex)===i)));
+ }
+ range.oninput=()=>{select(Number(range.value));renderHourDetail(Number(range.value));};
+ $("temp-chart").onclick=e=>{var svg=$("temp-chart").querySelector("svg");if(!svg)return;var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var matrix=svg.getScreenCTM();if(!matrix)return;var p=pt.matrixTransform(matrix.inverse());var i=Math.round((p.x-40)/545*(hours.length-1));select(i);renderHourDetail(Math.max(0,Math.min(hours.length-1,i)));};
+ select(Number(range.value));
+}
+function renderHourDetail(i){
+ if(!state.weather||!$("hour-detail-panel"))return;
+ var r=forecastHours(state.weather),h=r.h,n=r.start+i,t=r.times[i];if(!t)return;
+ var met=weatherMeta((h.weather_code||[])[n],(h.is_day||[])[n]===1);
+ var fields=[["Temperature","temperature_2m","°C",0],["Feels Like","apparent_temperature","°C",0],["Rain Chance","precipitation_probability","%",0],["Rainfall","precipitation"," mm",1],["Wind Speed","wind_speed_10m"," km/h",0],["Wind Gust","wind_gusts_10m"," km/h",0]];
+ $("hour-detail-panel").innerHTML='<h4>'+esc(localDay(t)+" · "+localClock(t)+" · "+met[0])+'</h4><div class="forecast-day-metrics">'+fields.map(f=>'<div><span>'+f[0]+'</span><strong>'+forecastDisplay((h[f[1]]||[])[n],f[3],f[2])+'</strong></div>').join("")+'</div>';
+ document.querySelectorAll("[data-hour-index]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.hourIndex)===i)));
+ var range=$("hour-chart-range");if(range){range.value=String(i);range.dispatchEvent(new Event("change"));}
+}
+function setupDashboard(){
+ var editor=$("dashboard-editor"),anchor=$("dashboard-end"),toggle=$("dashboard-edit");if(!editor||!anchor||!toggle)return;
+ var defaults=[["today-hourly","Hourly Forecast"],["today-detail-section","Current Details"],["today-daily","Daily Forecast"]],key="skypulse.dashboard.layout.v1",layout=defaults.map(x=>({id:x[0],visible:true}));
+ try{var saved=JSON.parse(localStorage.getItem(key)||"null");if(Array.isArray(saved)&&saved.length===defaults.length&&new Set(saved.map(x=>x.id)).size===defaults.length&&saved.every(x=>defaults.some(d=>d[0]===x.id)&&typeof x.visible==="boolean"))layout=saved;}catch{}
+ function apply(){
+  layout.forEach(x=>{var node=$(x.id);if(node){anchor.parentNode.insertBefore(node,anchor);node.hidden=!x.visible;}});
+  var options=$("dashboard-options");options.replaceChildren();
+  layout.forEach((x,i)=>{var row=document.createElement("div");row.className="dashboard-option";var label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=x.visible;label.append(check,document.createTextNode(defaults.find(d=>d[0]===x.id)[1]));check.addEventListener("change",()=>{x.visible=check.checked;save();});row.append(label);
+   [-1,1].forEach(delta=>{var b=document.createElement("button");b.type="button";b.className="outline-button";b.textContent=delta<0?"↑":"↓";b.setAttribute("aria-label","Move "+defaults.find(d=>d[0]===x.id)[1]+(delta<0?" Up":" Down"));b.disabled=i+delta<0||i+delta>=layout.length;b.addEventListener("click",()=>{[layout[i],layout[i+delta]]=[layout[i+delta],layout[i]];save();});row.append(b);});options.append(row);
+  });
+ }
+ function save(){try{localStorage.setItem(key,JSON.stringify(layout));}catch{}apply();}
+ toggle.addEventListener("click",()=>{editor.hidden=!editor.hidden;toggle.setAttribute("aria-expanded",String(!editor.hidden));});
+ $("dashboard-reset").addEventListener("click",()=>{layout=defaults.map(x=>({id:x[0],visible:true}));save();});apply();
+}
+function setupVisualControls(){
+ setupDashboard();
+ var expand=$("radar-focus-map"),layers=$("radar-open-layers");
+ if(expand)expand.addEventListener("click",()=> $("map-fullscreen")?.click());
+ if(layers)layers.addEventListener("click",()=>{var b=$("map-layers-button");if(b){$("map-viewport")?.scrollIntoView({block:"center"});if(b.getAttribute("aria-expanded")!=="true")b.click();b.focus({preventScroll:true});}});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setupVisualControls,{once:true});else setupVisualControls();
+
 function todayVisuals(data){
  var c=data.current||{},d=data.daily||{},h=data.hourly||{},hero=document.querySelector(".hero-card");
  if(hero){var code=forecastFinite(c.weather_code);hero.dataset.sky=code===null||c.is_day==null?"neutral":code>=95?"storm":code>=51?"rain":code>=45?"fog":code===0?(c.is_day===1?"clear-day":"clear-night"):(c.is_day===1?"cloud-day":"cloud-night");}
+ renderLunar(c.time);var arrow=$("today-wind-arrow"),compass=$("today-wind-compass"),bearing=forecastFinite(c.wind_direction_10m);if(compass)compass.hidden=bearing===null;if(arrow&&bearing!==null)arrow.style.transform="rotate("+bearing+"deg)";
  var hi=forecastFinite((d.temperature_2m_max||[])[0]),lo=forecastFinite((d.temperature_2m_min||[])[0]),chance=dailyRainChance(d,h,0),gust=forecastFinite((d.wind_gusts_10m_max||[])[0]);
  var words=[];if(hi!==null&&lo!==null)words.push("Temperatures from "+Math.round(lo)+"° to "+Math.round(hi)+"°C.");if(chance!==null)words.push("Peak hourly rain chance "+Math.round(chance)+"%.");if(gust!==null)words.push("Gusts up to "+Math.round(gust)+" km/h.");
  setText("today-outlook",words.join(" ")||"Today's outlook is unavailable.");
@@ -308,10 +386,10 @@ function todayVisuals(data){
  var rise=Date.parse((d.sunrise||[])[0]+"Z"),set=Date.parse((d.sunset||[])[0]+"Z"),mins=Math.round((set-rise)/60000);
  setText("today-daylight",Number.isFinite(mins)&&mins>=0&&mins<=1440?Math.floor(mins/60)+"h "+mins%60+"m":"—");
  if($("today-hour-preview")){
- $("today-hour-preview").innerHTML=hours.times.slice(0,4).map(function(t,i){var n=start+i,met=weatherMeta((h.weather_code||[])[n],(h.is_day||[])[n]===1),p=forecastFinite((h.precipitation_probability||[])[n]);return '<div class="today-hour" aria-label="'+esc(localClock(t)+" "+met[0])+'"><span>'+esc(localClock(t))+'</span><b class="today-weather-icon" aria-hidden="true">'+met[1]+'</b><strong>'+forecastDisplay((h.temperature_2m||[])[n],0,"°")+'</strong><small>☂ '+(p===null?"—":Math.round(p)+"%")+'</small></div>';}).join("")||'<p class="muted">Hourly model data unavailable.</p>';
+ $("today-hour-preview").innerHTML=hours.times.slice(0,4).map(function(t,i){var n=start+i,met=weatherMeta((h.weather_code||[])[n],(h.is_day||[])[n]===1),p=forecastFinite((h.precipitation_probability||[])[n]);return '<div class="today-hour" aria-label="'+esc(localClock(t)+" "+met[0])+'"><span>'+esc(localClock(t))+'</span><b class="today-weather-icon" aria-hidden="true">'+skyIcon((h.weather_code||[])[n],(h.is_day||[])[n]===1)+'</b><strong>'+forecastDisplay((h.temperature_2m||[])[n],0,"°")+'</strong><small>☂ '+(p===null?"—":Math.round(p)+"%")+'</small></div>';}).join("")||'<p class="muted">Hourly model data unavailable.</p>';
  }
  if($("today-daily-preview")){
- $("today-daily-preview").innerHTML=(d.time||[]).slice(0,5).map(function(t,i){var met=weatherMeta((d.weather_code||[])[i],true),p=dailyRainChance(d,h,i);return '<div class="today-daily-row"><span>'+esc(i===0?"Today":localDay(t))+'</span><span aria-label="'+esc(met[0])+'" class="today-weather-icon">'+met[1]+'</span><strong>'+forecastDisplay((d.temperature_2m_max||[])[i],0,"°")+' <small>'+forecastDisplay((d.temperature_2m_min||[])[i],0,"°")+'</small></strong><span class="today-rain">☂ '+(p===null?"—":Math.round(p)+"%")+'</span></div>';}).join("")||'<p class="muted">Daily model data unavailable.</p>';
+ $("today-daily-preview").innerHTML=(d.time||[]).slice(0,5).map(function(t,i){var met=weatherMeta((d.weather_code||[])[i],true),p=dailyRainChance(d,h,i);return '<div class="today-daily-row"><span>'+esc(i===0?"Today":localDay(t))+'</span><span aria-label="'+esc(met[0])+'" class="today-weather-icon">'+skyIcon((d.weather_code||[])[i],true)+'</span><strong>'+forecastDisplay((d.temperature_2m_max||[])[i],0,"°")+' <small>'+forecastDisplay((d.temperature_2m_min||[])[i],0,"°")+'</small></strong><span class="today-rain">☂ '+(p===null?"—":Math.round(p)+"%")+'</span></div>';}).join("")||'<p class="muted">Daily model data unavailable.</p>';
  }
  if($("forecast-daily-graph")){
   var dates=(d.time||[]).slice(0,7),n=dates.length,high=dates.map((_,i)=>forecastFinite((d.temperature_2m_max||[])[i])),low=dates.map((_,i)=>forecastFinite((d.temperature_2m_min||[])[i])),vals=high.concat(low).filter(v=>v!==null);
@@ -319,15 +397,16 @@ function todayVisuals(data){
   var min=Math.min(...vals)-2,max=Math.max(...vals)+2,w=n*86,ht=110;
   function xy(v,i){return [i*86+43,ht-10-(v-min)*(ht-20)/(max-min)];}
   function line(arr,cls){var path="",move=true,dots="";arr.forEach(function(v,i){if(v===null){move=true;return;}var p=xy(v,i);path+=(move?"M":"L")+p[0]+","+p[1].toFixed(2)+" ";move=false;dots+='<circle cx="'+p[0]+'" cy="'+p[1].toFixed(2)+'" r="3" class="'+cls+'"/>';});return '<path class="'+cls+'" d="'+path+'"/>'+dots;}
-  var top=dates.map(function(t,i){var met=weatherMeta((d.weather_code||[])[i],true);return '<div><span>'+esc(i===0?"Today":formatDate(t+"T12:00:00Z",{weekday:"short",day:"numeric",timeZone:"UTC"}))+'</span><b aria-label="'+esc(met[0])+'">'+met[1]+'</b><strong>'+forecastDisplay(high[i],0,"°")+'</strong></div>';}).join("");
+  var top=dates.map(function(t,i){var met=weatherMeta((d.weather_code||[])[i],true);return '<button type="button" class="graph-day-button" data-graph-day="'+i+'" aria-pressed="'+String(i===(state.forecastDayIndex||0))+'" aria-label="'+esc(localDay(t)+" "+met[0]+" forecast details")+'"><span>'+esc(i===0?"Today":formatDate(t+"T12:00:00Z",{weekday:"short",day:"numeric",timeZone:"UTC"}))+'</span><b>'+skyIcon((d.weather_code||[])[i],true)+'</b><strong>'+forecastDisplay(high[i],0,"°")+'</strong></button>';}).join("");
   var bottom=dates.map(function(t,i){var p=dailyRainChance(d,h,i);return '<div><strong>'+forecastDisplay(low[i],0,"°")+'</strong><small>☂ '+(p===null?"—":Math.round(p)+"%")+'</small></div>';}).join("");
   $("forecast-daily-graph").innerHTML='<div class="daily-graph-inner" style="--days:'+n+';--graph-width:'+w+'px"><div class="daily-graph-cols">'+top+'</div><svg class="daily-graph-svg" role="img" aria-label="Model daily high and low temperature trend" viewBox="0 0 '+w+' '+ht+'">'+line(high,"daily-high-line")+line(low,"daily-low-line")+'</svg><div class="daily-graph-cols">'+bottom+'</div></div><p class="daily-graph-key"><span>● Daily High</span><span>● Daily Low</span><span>☂ Peak Hourly Rain Chance</span></p>';
+  $("forecast-daily-graph").querySelectorAll("[data-graph-day]").forEach(b=>b.addEventListener("click",()=>{state.forecastDayIndex=Number(b.dataset.graphDay);forecastDayDetails();$("forecast-day-details")?.scrollIntoView({block:"center",behavior:"instant"});}));
  }
 }
 
 function forecastRender(data){
  var c=data.current||{},d=data.daily||{},h=data.hourly||{},meta=weatherMeta(c.weather_code,c.is_day===1);
- setText("current-temp",num(c.temperature_2m));setText("current-description",meta[0]);setText("weather-symbol",meta[1]);
+ setText("current-temp",num(c.temperature_2m));setText("current-description",meta[0]);putSkyIcon("weather-symbol",c.weather_code,c.is_day===1);
  setText("feels-like","Feels Like "+forecastDisplay(c.apparent_temperature,0,"°C"));
  setText("today-high",forecastValue(d.temperature_2m_max,0,0,"°"));
  setText("today-low",forecastValue(d.temperature_2m_min,0,0,"°"));
@@ -377,7 +456,7 @@ if(gust!=null&&Number(gust)>=35)words.push("Maximum forecast wind gusts may reac
 return words.join(" ");}
 function showTomorrow(data){var d=data.daily||{},h=data.hourly||{},i=1,meta=weatherMeta((d.weather_code||[])[i],true);
 setText("tomorrow-date",localDay((d.time||[])[i]));
-setText("tomorrow-condition",meta[0]);setText("tomorrow-icon",meta[1]);
+setText("tomorrow-condition",meta[0]);putSkyIcon("tomorrow-icon",(d.weather_code||[])[i],true);
 setText("tomorrow-min",forecastValue(d.temperature_2m_min,i,0,"°C"));
 setText("tomorrow-max",forecastValue(d.temperature_2m_max,i,0,"°C"));
 setText("tomorrow-rain-chance",dailyRainChance(d,h,i)===null?"—":dailyRainChance(d,h,i)+"%");

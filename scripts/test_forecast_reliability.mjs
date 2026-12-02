@@ -75,6 +75,10 @@ try{
  if(!initial.info.includes("Not a weather-station observation"))throw Error("Model source disclaimer missing");
  if(initial.count!==24||initial.days!==7||initial.future==="—"||initial.gust==="—")
   throw Error("Forecast detail missing: "+JSON.stringify(initial));
+ await page.locator('[data-hour-index="2"]').click();
+ if((await page.locator("#hour-detail-panel").textContent()).indexOf("Temperature")<0)throw Error("Hourly inspector missing data");
+ if((await page.locator('[data-hour-index="2"]').getAttribute("aria-pressed"))!=="true")throw Error("Hour selection not identified");
+ if(await page.locator("#hour-chart-range").inputValue()!=="2")throw Error("Chart selector not synced");
  await page.locator('[data-forecast-chart="wind"]').click();
  if((await page.locator("#forecast-chart-title").textContent())!=="24-Hour Wind Gust Forecast")throw Error("Wind gust chart unavailable");
  await page.locator('[data-forecast-chart="rain"]').click();
