@@ -75,3 +75,27 @@ for raw in (b"<html><body>Access denied</body></html>", b"<error/>", b"<alerts><
     else:
         raise AssertionError("Unexpected CAP envelope must not become a verified empty feed")
 print("CAP blank, empty envelope and unexpected-document regression checks PASSED.")
+
+# EDXL-DE permits an Actual distribution to carry zero content objects.
+# Use synthetic envelopes, not fabricated live warning records.
+def edxl(payload="", status="Actual", kind="Report"):
+    return (f'<EDXLDistribution xmlns="urn:oasis:names:tc:emergency:EDXL:DE:1.0">'
+            f'<distributionID>fixture</distributionID><senderID>fixture</senderID>'
+            f'<dateTimeSent>2026-12-30T12:00:00Z</dateTimeSent>'
+            f'<distributionStatus>{status}</distributionStatus><distributionType>{kind}</distributionType>'
+            f'<combinedConfidentiality>UNCLASSIFIED</combinedConfidentiality>{payload}</EDXLDistribution>').encode()
+assert sync_warnings.parse_rfs_document(edxl()) == []
+assert sync_warnings.parse_rfs_document(edxl(kind="Update")) == []
+cap = '<contentObject><xmlContent><embeddedXMLContent><alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>fixture</identifier><status>Actual</status><msgType>Alert</msgType></alert></embeddedXMLContent></xmlContent></contentObject>'
+assert len(sync_warnings.parse_rfs_document(edxl(cap))) == 1
+for raw in (edxl(status="Test"), edxl(kind="Error"), edxl(kind="Cancel"),
+            edxl("<contentObject/>"), edxl(cap+"<contentObject/>"),
+            edxl("<error>Unavailable</error>"), edxl(cap,kind="Cancel"),
+            b"<!DOCTYPE x [<!ENTITY y 'bad'>]><alerts/>"):
+    try:
+        sync_warnings.parse_rfs_document(raw)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid or unsupported distribution must not be treated as a verified feed")
+print("EDXL empty distribution, embedded CAP and fail-closed tests PASSED.")

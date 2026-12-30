@@ -71,6 +71,8 @@ jobs:
           node --check notifications/src/index.js
           node --check notifications/generate-vapid.mjs
           node notifications/test/smoke.mjs
+          node --check collector/worker.mjs
+          node collector/test.mjs
           python scripts/validate_site.py
           python scripts/test_fire_geometry.py
           python scripts/test_publication_health.py

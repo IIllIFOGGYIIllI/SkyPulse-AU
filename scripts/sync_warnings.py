@@ -116,23 +116,73 @@ def area_names_from_info(info):
 
 
 def parse_rfs_document(content):
-    """Accept blank feeds and narrowly recognised empty RFS XML containers.
+    """Decode CAP alerts and recognised EDXL distribution envelopes.
 
-    RFS documents blank warning feeds when no warnings are published.
-    Do not accept arbitrary HTML, error XML, or an unfamiliar non-empty document.
-    See https://www.rfs.nsw.gov.au/news-and-media/stay-up-to-date/feeds
+    EDXL-DE allows zero content objects. A valid Actual report/update with
+    no content objects is an empty distribution, not proof of public safety.
+    Never treat an unsupported payload, error or test distribution as empty.
     """
     if not content.strip():
         return []
+    if b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper():
+        raise ValueError("DTD/entity declaration not supported")
     root = ET.fromstring(content)
-    alerts = [node for node in root.iter() if local(node.tag) == "alert"]
-    if alerts:
-        return alerts
     tag = local(root.tag).lower()
-    if tag in ("alerts", "incidents") and len(root) == 0 and not (root.text or "").strip() and not root.attrib:
-        return []
-    # Structural diagnostics only: never log the actual warning text or HTML.
-    children = ",".join(local(child.tag)[:40] for child in list(root)[:8])
+    if tag == "edxldistribution":
+        namespace = root.tag.split("}")[0][1:] if root.tag.startswith("{") else ""
+        if namespace not in ("", "urn:oasis:names:tc:emergency:EDXL:DE:1.0",
+                             "urn:oasis:names:tc:emergency:EDXL:DE:2.0"):
+            raise ValueError("Unrecognised EDXL namespace")
+        fields = {}
+        objects = []
+        allowed = {"distributionid", "senderid", "datetimesent", "distributionstatus",
+                   "distributiontype", "combinedconfidentiality", "languagemnemonic",
+                   "distributionreference", "senderrole", "recipientrole", "keyword",
+                   "distributionrestriction", "expirydatetime", "targetarea", "explicitaddress",
+                   "distributionkind", "distributiondescriptor", "distributionreference",
+                   "recipientaddress", "senderaddress", "distributionlanguage"}
+        for node in root:
+            name = local(node.tag).lower()
+            if name == "contentobject":
+                objects.append(node)
+            elif name in allowed:
+                if name in fields and name in {"distributionid","senderid","datetimesent","distributionstatus","distributiontype"}:
+                    raise ValueError("Duplicate EDXL metadata")
+                fields[name] = (node.text or "").strip()
+            else:
+                raise ValueError("Unexpected EDXL child: " + name[:60])
+        status = fields.get("distributionstatus","").lower()
+        kind = fields.get("distributiontype","").lower()
+        print("RFS EDXL envelope: status="+status[:30]+"; type="+kind[:30]+"; content objects="+str(len(objects)))
+        if status != "actual" or kind not in ("report","update","cancel"):
+            raise ValueError("EDXL distribution is not an Actual report/update/cancel")
+        if not fields.get("distributionid") or not fields.get("senderid") or not parse_iso(fields.get("datetimesent","")):
+            raise ValueError("Incomplete EDXL metadata")
+        if not objects:
+            if kind == "cancel":
+                raise ValueError("Empty EDXL cancellation cannot identify cancelled warnings")
+            return []
+        alerts = []
+        for obj in objects:
+            records = [node for node in obj.iter() if local(node.tag) == "alert"
+                       and (not node.tag.startswith("{") or node.tag.split("}")[0][1:] in
+                            ("urn:oasis:names:tc:emergency:cap:1.1","urn:oasis:names:tc:emergency:cap:1.2"))]
+            if not records:
+                raise ValueError("EDXL content object contains no supported CAP alert")
+            if kind == "cancel" and any(value(node,"msgType") != "Cancel" for node in records):
+                raise ValueError("EDXL cancellation contains a non-cancellation CAP payload")
+            if any(not value(node,"identifier") or not value(node,"status") or not value(node,"msgType") for node in records):
+                raise ValueError("Incomplete embedded CAP alert")
+            alerts.extend(records)
+        return alerts
+    if tag == "alert":
+        return [root]
+    if tag in ("alerts", "incidents"):
+        if len(root) == 0 and not (root.text or "").strip() and not root.attrib:
+            return []
+        if len(root) and all(local(node.tag) == "alert" for node in root):
+            return list(root)
+    children = ",".join(local(node.tag)[:40] for node in list(root)[:8])
     raise ValueError("Unexpected CAP envelope: root=" + tag[:50] + "; children=" + children + "; bytes=" + str(len(content)))
 
 
