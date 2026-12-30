@@ -75,19 +75,23 @@ def polygons_from_info(info):
                 continue
             points = []
             raw_points = item.text.strip().split()
-            if len(raw_points) > 3000:
+            if not 3 <= len(raw_points) <= 3000:
                 # Never truncate a warning polygon: partial shapes misrepresent its boundary.
                 continue
             for pair in raw_points:
                 try:
                     lat, lon = [float(v) for v in pair.split(",", 1)]
-                    if -44 <= lat <= -10 and 110 <= lon <= 155:
-                        points.append([lat, lon])
+                    if not (-44 <= lat <= -10 and 110 <= lon <= 155):
+                        points = []
+                        break
+                    points.append([lat, lon])
                 except (ValueError, TypeError):
-                    continue
-            if len(points) >= 3:
+                    points = []
+                    break
+            if len({tuple(p) for p in points}) >= 3:
                 polygons.append(points)
-    return polygons[:12]
+    # Do not silently omit published warning areas when exceeding the supported limit.
+    return polygons if len(polygons) <= 12 else []
 
 def alert_level_from_info(info):
     """Use an explicitly published AWS level; CAP severity is not an AWS alert level."""
@@ -120,6 +124,8 @@ def load_rfs():
                  "note": "Empty source response; check official NSW RFS for authoritative status."})
             return
         root = ET.fromstring(content)
+        if not any(local(node.tag) == "alert" for node in root.iter()):
+            raise ValueError("Non-empty CAP response contains no alert elements")
         alerts = []
         cancellations = []
         for alert in root.iter():
@@ -181,6 +187,8 @@ def load_wmo():
     """Supplementary WMO CAP listing; not a verified NSW-local active-warning API."""
     try:
         root = ET.fromstring(download(WMO))
+        if local(root.tag).lower() != "rss" or root.find("channel") is None:
+            raise ValueError("Unexpected WMO RSS document")
         items = root.findall(".//item")
         candidates = []
         now = utcnow()

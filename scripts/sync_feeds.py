@@ -230,6 +230,8 @@ def load_bom():
     source = "https://www.bom.gov.au/fwo/IDZ00054.warnings_nsw.xml"
     try:
         root = ET.fromstring(download(source))
+        if root.tag.split("}")[-1].lower() != "rss" or root.find("channel") is None:
+            raise ValueError("Unexpected BOM RSS document")
         items = []
         for item in root.findall(".//item")[:60]:
             title = (item.findtext("title") or "").strip()[:500]

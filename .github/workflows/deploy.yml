@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "13,28,43,58 * * * *"
+    - cron: "7,22,37,52 * * * *"
 
 permissions:
   contents: read
@@ -53,6 +53,8 @@ jobs:
           key: skypulse-forecast-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Stamp Release and Cache Version
         run: python scripts/stamp_build.py
+      - name: Record Source Publication Health
+        run: python scripts/publication_health.py
       - name: Validate Dashboard and PWA
         run: |
           node --check assets/app.js
@@ -71,6 +73,7 @@ jobs:
           node notifications/test/smoke.mjs
           python scripts/validate_site.py
           python scripts/test_fire_geometry.py
+          python scripts/test_publication_health.py
       - name: Check Forecast API Fields
         if: github.event_name != 'schedule'
         continue-on-error: true
@@ -129,3 +132,8 @@ jobs:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify Published Data and Notification Gateway
+        if: success()
+        continue-on-error: true
+        run: python scripts/publication_health.py --probe

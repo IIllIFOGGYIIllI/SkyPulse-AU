@@ -61,6 +61,8 @@ def request(path,params):
     return json.loads(response.read(800_000))
   except Exception as exc:
    errors.append(type(exc).__name__+": "+str(exc)[:90])
+   # Respect rate limiting rather than multiplying requests to a constrained provider.
+   if getattr(exc,"code",None) in (401,403,429):break
    if attempt<3:time.sleep(.45*(attempt+1))
  raise RuntimeError(" | ".join(errors))
 

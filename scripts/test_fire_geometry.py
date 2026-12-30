@@ -51,3 +51,13 @@ assert sync_feeds.parse_rfs_incident_description(
 ).get("not_a_field") is None
 assert sync_feeds.parse_rfs_incident_description("") == {}
 print("NSW RFS Incident Details PASSED: source HTML labels, published address, status, size, agency and AEDT last-update.")
+
+# Reject the entire damaged ring rather than drawing a different warning boundary.
+for polygon in (
+    "-32.84,151.31 -32.84,151.38 invalid -32.80,151.38 -32.80,151.31",
+    "-32.84,151.31 -32.84,151.38 0,0 -32.80,151.38 -32.80,151.31",
+    "-32.84,151.31 -32.84,151.31 -32.84,151.31",
+):
+    info.find("area/polygon").text=polygon
+    assert sync_warnings.polygons_from_info(info)==[], "Invalid CAP geometry must not become a partial warning ring"
+print("CAP invalid vertex and degenerate polygon checks PASSED.")

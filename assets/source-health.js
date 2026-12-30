@@ -18,7 +18,7 @@ function evaluate(data,source){
  const timestamp=Date.parse(data.retrieved_at||"");
  if(!Number.isFinite(timestamp)||timestamp>Date.now()+60000)return {kind:"unavailable",label:"Unverified",info:"Retrieval timestamp unavailable or invalid."};
  const age=Date.now()-timestamp;
- const kind=age>180*60000?"stale":age>90*60000?"delayed":"recent";
+ const kind=age>90*60000?"stale":age>30*60000?"delayed":"recent";
  return {kind,label:kind==="recent"?"Recent Snapshot":kind==="delayed"?"Delayed Snapshot":"Stale Snapshot",
  info:"Retrieved "+clock(timestamp)+" · "+Math.round(age/60000)+" min old · "+data[source.field].length+
  " source records (not a verified all-clear)"};
@@ -32,12 +32,24 @@ async function inspect(source){
  }catch{return {kind:"unavailable",label:"Unavailable",info:"Cannot verify this feed. Open its publisher's official site."};}
  finally{clearTimeout(timer);}
 }
+async function publication(){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+ try{
+  const res=await fetch("./data/publication-health.json?health="+Date.now(),{signal:ctrl.signal,cache:"no-store"});
+  if(!res.ok)throw Error("HTTP "+res.status);
+  const d=await res.json(),t=Date.parse(d.generated_at),age=Date.now()-t;
+  if(d.schema!==1||!Number.isFinite(t)||age<0)throw Error("Invalid manifest");
+  set("publication-health-state",(age>90*60000?"Stale Publication":age>30*60000?"Delayed Publication":"Recent Publication")+" · "+Math.round(age/60000)+" min old");
+  set("publication-health-detail","Collected "+clock(t)+" · Target: every 15 minutes, best effort. Actual source ages are listed below.");
+ }catch{set("publication-health-state","Publication Unverified");set("publication-health-detail","Could not verify the latest publication. Check official sources.");}
+ finally{clearTimeout(timer);}
+}
 async function refresh(){
  if(busy)return;busy=true;
  set("source-health-summary","Checking official feed snapshots…");
  if($("source-health-refresh"))$("source-health-refresh").disabled=true;
  try{
-  const results=await Promise.all(FEEDS.map(inspect));
+  const [results]=await Promise.all([Promise.all(FEEDS.map(inspect)),publication()]);
   let problems=0;
   FEEDS.forEach((feed,i)=>{
    const r=results[i],el=$("source-health-"+feed.id);
