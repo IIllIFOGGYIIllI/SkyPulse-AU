@@ -94,6 +94,28 @@ function createReader({enabled=false,fetcher=(...a)=>fetch(...a),now=Date.now}={
  }
  return {read(file){if(!pending.has(file))pending.set(file,run(file).finally(()=>pending.delete(file)));return pending.get(file);}};
 }
-const api={enabled:ENABLE_COLLECTOR,read:createReader({enabled:ENABLE_COLLECTOR}).read,createReader,assess,updatedAt,HOST};
+async function verifyCollector({fetcher=(...a)=>fetch(...a),now=Date.now}={}){
+ // One read per collector feed. The same received response is supplied to the
+ // isolated production adapter for its selection test; no duplicate request.
+ const names={"rfs.json":"RFS Incidents","rfs-alerts.json":"CAP Warnings","fdr.json":"Fire Danger & Bans"};
+ return Promise.all(Object.entries(defs).map(async ([file,def])=>{
+  const url=HOST+"/data/"+def[0];
+  let response=null,raw=null,check={ok:false,reason:"Collector request unavailable"};
+  try{
+   const r=await fetcher(url,{signal:AbortSignal.timeout(8000),cache:"no-store",credentials:"omit"});
+   if(!r.ok)throw Error("HTTP "+r.status);
+   raw=await r.json();check=assess(file,raw,now(),true);
+   response=new Response(JSON.stringify(raw),{status:200,headers:{"content-type":"application/json"}});
+  }catch(e){check={ok:false,reason:String(e.message||e).slice(0,120)};}
+  const reader=createReader({enabled:true,now,fetcher:async(u,options)=>{
+   if(u===url){if(response)return response.clone();throw Error("Collector test failed");}
+   return fetcher(u,options);
+  }});
+  let delivery="Unavailable";
+  try{delivery=(await reader.read(file)).transport_label;}catch{}
+  return {name:names[file],file,ok:check.ok,reason:check.reason||null,records:check.ok?raw[def[1]].length:null,retrieved_at:check.ok?raw.retrieved_at:null,delivery};
+ }));
+}
+const api={enabled:ENABLE_COLLECTOR,read:createReader({enabled:ENABLE_COLLECTOR}).read,createReader,assess,updatedAt,verifyCollector,HOST};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.SkyPulseEmergency=api;
 })(typeof window!=="undefined"?window:globalThis);

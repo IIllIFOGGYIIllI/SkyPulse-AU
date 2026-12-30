@@ -78,6 +78,29 @@ for(const feed of FEEDS){
  card.append(top,detail,link);grid.append(card);
 }
 $("source-health-refresh")?.addEventListener("click",refresh);
+let collectorTesting=false,lastCollectorTest=0;
+$("collector-browser-test")?.addEventListener("click",async()=>{
+ if(collectorTesting||Date.now()-lastCollectorTest<30000)return;
+ const button=$("collector-browser-test"),output=$("collector-browser-results"),api=window.SkyPulseEmergency;
+ if(!api||!output){set("collector-browser-results","Reader unavailable. Reload the latest release.");return;}
+ collectorTesting=true;button.disabled=true;output.textContent="Testing independent collector access and fallback…";
+ try{
+  const results=await api.verifyCollector();
+  output.replaceChildren();
+  for(const row of results){
+   const p=document.createElement("p");
+   p.textContent=row.name+" · "+(row.ok?"Collector verified · "+row.records+" records · "+clock(Date.parse(row.retrieved_at)):row.reason)+
+    " · Delivery test: "+row.delivery;
+   output.append(p);
+  }
+  const summary=document.createElement("p");
+  summary.textContent=results.every(r=>r.ok&&r.delivery==="Cloudflare Collector")?
+   "All three browser requests passed. Production routing remains unchanged. No all-clear is implied.":
+   "One or more collector checks did not pass. Production routing remains unchanged; consult official sources.";
+  output.append(summary);
+ }catch{output.textContent="Collector test unavailable. Production routing unchanged.";}
+ finally{collectorTesting=false;lastCollectorTest=Date.now();setTimeout(()=>{button.disabled=false;},30000);}
+});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh();});
 setInterval(()=>{if(document.visibilityState==="visible")refresh();},15*60*1000);
 if(document.readyState!=="complete")document.addEventListener("DOMContentLoaded",refresh,{once:true});

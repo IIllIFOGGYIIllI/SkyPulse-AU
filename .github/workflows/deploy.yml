@@ -59,6 +59,7 @@ jobs:
         run: |
           node --check assets/emergency-data.js
           node scripts/test_emergency_data.cjs
+          node scripts/test_collector_diagnostic.cjs
           node --check assets/app.js
           node --check assets/tools.js
           node scripts/test_tools.cjs
@@ -113,6 +114,10 @@ jobs:
         if: github.event_name != 'schedule'
         continue-on-error: true
         run: node scripts/test_live_data_browser.mjs
+      - name: Verify Live Collector in Chromium
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        run: node scripts/test_collector_browser.mjs
       - name: Clean Browser Test Dependencies
         if: github.event_name != 'schedule'
         run: rm -rf node_modules package-lock.json
