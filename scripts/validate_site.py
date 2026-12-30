@@ -87,7 +87,7 @@ check("Provider outage preserves verified snapshot and handles nearby GPS coordi
       "forecastNearbyCessnock(location)" in js
       and "forecastRebasePublished(data)" in js
       and "forecastFetchWithRetry(url)" in js
-      and "actions/cache/restore@v4" in (ROOT/".github/workflows/deploy.yml").read_text()
+      and "actions/cache/restore@v5" in (ROOT/".github/workflows/deploy.yml").read_text()
       and "load_previous()" in (ROOT/"scripts/sync_forecast.py").read_text())
 check("Time-bounded Cessnock source-labelled forecast backup", (ROOT / "scripts/sync_forecast.py").exists()
       and "forecastPublishedCessnock(loc)" in js
