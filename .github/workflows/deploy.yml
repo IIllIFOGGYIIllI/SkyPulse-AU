@@ -72,7 +72,11 @@ jobs:
           node --check notifications/generate-vapid.mjs
           node notifications/test/smoke.mjs
           node --check collector/worker.mjs
+          node --check collector/incident.mjs
+          node --check collector/xml.mjs
+          npm install --prefix collector --no-package-lock --ignore-scripts --no-audit --no-fund
           node collector/test.mjs
+          rm -rf collector/node_modules
           python scripts/validate_site.py
           python scripts/test_fire_geometry.py
           python scripts/test_publication_health.py

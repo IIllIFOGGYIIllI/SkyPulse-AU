@@ -1,0 +1,14 @@
+{
+  "name": "skypulse-au-collector",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "saxes": "6.0.0"
+  },
+  "overrides": {
+    "xmlchars": "2.2.0"
+  }
+}

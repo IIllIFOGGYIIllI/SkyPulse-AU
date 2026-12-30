@@ -1,18 +1,24 @@
 # Independent NSW Data Collection — Free-Tier Pilot
 
-Status: KV namespace created and repository binding configured; Worker deployment pending. Not connected to the live website or notification gateway.
+Phase 1: live point-only incident retrieval verified by the user's health response on 31 December 2026, 01:00:29 AEDT: 59 records, no omissions.
 
-The separate Worker collects the NSW RFS public GeoJSON feed every 15 minutes and writes one bounded point-only snapshot to Workers KV. At the target interval this is about 96 writes/day, not a guarantee of execution or availability. It does not collect CAP, FDR, BOM, fire-area geometry or full incident details yet. It never sends push notifications and has no access to the existing subscription database.
+Phase 2: repository v2. All three feeds remain shadow-only: no website or notification routing changes. A live deployment and scheduled execution for each are required before promotion.
 
-## Free-only activation
+| Feed | UTC cron | Public endpoint |
+| --- | --- | --- |
+| Incidents | */15 * * * * | /data/rfs-pilot.json |
+| Fire danger and bans | 5,20,35,50 * * * * | /data/fdr-pilot.json |
+| CAP warnings | 10,25,40,55 * * * * | /data/rfs-alerts-pilot.json |
 
-1. Confirm the Cloudflare account remains on Workers Free, and check current Workers/KV limits. Free cron CPU is constrained; do not upgrade to make this pilot work.
-2. In a local clone, enter the collector directory. Run `node test.mjs`.
-3. Authenticate Wrangler using `npx wrangler login`. The existing skypulse-au-snapshots namespace is already configured in collector/wrangler.toml; do not create another. Confirm usage remains within the free quota. No tokens or passwords belong in Git.
-4. Run `npx wrangler deploy` from collector. Confirm the exact Worker and cron trigger in Cloudflare. Do not modify the existing skypulse-au-alerts Worker.
-5. Check the new Worker's /health and /data/rfs-pilot.json after scheduled execution. Inspect actual invocation CPU, error rate, data ages, quota usage and comparison against official RFS. Point-only results must not replace full production incident geometry.
-6. Only after verified live success and schema parity, extend the independent collector to CAP and FDR and design a validated client fallback. Keep Pages snapshots and notification routing unchanged until then.
+Each scheduled event makes one bounded official request and one KV write. Approximately 288 writes/day at target cadence; account total limits apply. Four known cron triggers including the alert Worker, below the five-trigger Workers Free account limit if no other triggers are present. Do not upgrade. The strict 10ms CPU budget must be measured in the real Cloudflare dashboard, especially for large polygons or CAP documents. A previous point-only snapshot is labelled schema 1 until replaced. Each feed expires independently at 90 minutes. No stale timestamps are renewed.
 
-No Railway, paid service, user location, public arbitrary URL proxy, or notification delivery is involved. On errors the pilot expires or clears the snapshot, rather than serving stale points as current. A fresh feed is never evidence that there is no hazard.
+## Verify the rollout
+- GitHub Actions must pass the parser and fixture tests; Cloudflare Builds must deploy the exact collector commit.
+- The collector's /health should report collector_schema: 2, separate feeds.incidents, feeds.warnings and feeds.danger, each with available, retrieved_at and records. Check these after the respective scheduled executions. A legitimate empty CAP response does not mean it is safe.
+- Check Cloudflare Metrics for scheduled invocation CPU/error rates. Verify actual records, omitted/degraded geometry, warning geometry and district data against the official feeds and Pages snapshots. A successful health HTTP response alone is insufficient.
+- The incident collector preserves validated polygons and multipolygons, including holes, and retains known structured incident detail labels. Invalid geometry is rejected or explicitly downgraded to a point. Missing converted updated_at timestamps are a known schema gap. CAP parsing uses pinned saxes; unsupported documents fail closed. CAP with invalid polygons retains warning text but no partial warning geometry. No raw HTML is republished.
+- Keep production Pages snapshots and notification logic unchanged until schema parity, CPU and data verification are complete. BOM direct RSS access remains unresolved. Real background push delivery remains a separate device test.
 
-References: https://www.rfs.nsw.gov.au/news-and-media/stay-up-to-date/feeds and https://developers.cloudflare.com/workers/platform/limits/ and https://developers.cloudflare.com/kv/platform/limits/
+Setup already complete: GitHub-connected skypulse-au-collector and skypulse-au-snapshots KV namespace. Do not recreate them. Preview URLs disabled in v2. No new subscriptions, paid hosting, personal data or arbitrary proxy. Local tests: npm install in collector, then npm test.
+
+References: https://www.rfs.nsw.gov.au/news-and-media/stay-up-to-date/feeds ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/kv/platform/limits/

@@ -86,6 +86,14 @@ def probe():
     except Exception as exc:
         print("Worker check:",type(exc).__name__,str(exc)[:120])
         push="Unverified / unavailable"
+    try:
+        collector=get("https://skypulse-au-collector.foggy-streams248.workers.dev/health")
+        print("Independent collector health:",json.dumps({"schema":collector.get("collector_schema",collector.get("schema",1)),
+              "production_routing":collector.get("production_routing"),
+              "feeds":{k:{"available":v.get("available"),"retrieved_at":v.get("retrieved_at"),"records":v.get("records")}
+                       for k,v in (collector.get("feeds") or {}).items() if isinstance(v,dict)}}))
+    except Exception as exc:
+        print("Independent collector health unverified:",type(exc).__name__,str(exc)[:100])
     publication="Matching release and run observed" if current else "Not independently verified"
     print("Public publication:",publication,"| Push gateway:",push)
     summary("### Public endpoint checks\n\n- Published data manifest: "+publication+
