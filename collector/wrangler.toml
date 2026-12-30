@@ -1,5 +1,4 @@
-# Pilot only. Keep Cloudflare account on Workers Free. Create one free KV namespace
-# and substitute its ID before deploying. Do not upgrade or enable paid services.
+# Pilot only. Existing skypulse-au-snapshots KV namespace. Keep Workers Free.
 name = "skypulse-au-collector"
 main = "worker.mjs"
 compatibility_date = "2026-12-30"
@@ -10,4 +9,4 @@ crons = ["*/15 * * * *"]
 
 [[kv_namespaces]]
 binding = "SNAPSHOTS"
-id = "REPLACE_WITH_FREE_KV_NAMESPACE_ID"
+id = "23b17ea3900c4bd6b82adcfedd2ccd3e"
