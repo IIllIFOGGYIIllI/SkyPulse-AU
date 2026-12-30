@@ -30,7 +30,7 @@ function weatherMeta(code,isDay){if(code===null||code===undefined||!Number.isFin
 function setText(id,s){var el=$(id);if(el)el.textContent=s;}
 function theme(){document.documentElement.dataset.theme=state.theme;setText("theme-name",state.theme==="dark"?"Dark":"Light");$("theme-button").setAttribute("aria-label",state.theme==="dark"?"Switch to Light Theme":"Switch to Dark Theme");$("theme-button").title=state.theme==="dark"?"Switch to Light Theme":"Switch to Dark Theme";}
 function updateLocationUI(){var l=state.location;setText("heading-location",l.name);setText("settings-location",l.name+(l.region?", "+l.region:""));setText("incident-range","Within "+state.radius+" km of "+l.name);$("location-input").value=l.name;setText("radius-label",state.radius+" km");if($("radius"))$("radius").value=state.radius;updateOfficialStation();if(state.fireDanger)renderFireDanger();}
-async function getJSON(url,timeout){var c=new AbortController(),tm=setTimeout(function(){c.abort();},timeout||13000);try{var r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}finally{clearTimeout(tm);}}
+async function getJSON(url,timeout){var feed=/^\.\/data\/(rfs\.json|rfs-alerts\.json|fdr\.json)(?:\?|$)/.exec(url);if(feed&&window.SkyPulseEmergency)return window.SkyPulseEmergency.read(feed[1]);var c=new AbortController(),tm=setTimeout(function(){c.abort();},timeout||13000);try{var r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}finally{clearTimeout(tm);}}
 function updateWeatherStatus(text,error){if(!$("weather-status"))return;$("weather-status").innerHTML='<span class="pulse-dot" style="'+(error?"background:var(--red)":"")+'"></span>'+esc(text);}
 function createChart(hours,values,mode){
  if(!$("temp-chart"))return;
@@ -1268,7 +1268,7 @@ function renderIncidents(){snapshotIncidentStatus();if(!$("incidents-list"))retu
  if($("incidents-list"))$("incidents-list").querySelectorAll("[data-fire-incident]").forEach(function(btn){
   btn.addEventListener("click",function(){focusHazardIncident(Number(btn.dataset.fireIncident));});
  });if(state.notify&&state.seen&&near.length){var ids=near.map(function(x){return incidentId(x.f,x.index);}),fresh=near.filter(function(x){return state.seen.indexOf(incidentId(x.f,x.index))<0;});if(fresh.length&&"Notification" in window&&Notification.permission==="granted"&&document.visibilityState==="visible"){try{new Notification("SkyPulse AU: new mapped RFS incident",{body:incidentTitle(fresh[0].f)+". Check NSW RFS for official instructions.",tag:"skypulse-fire",icon:"./assets/icon.svg"});}catch(e){}}state.seen=ids;save();}else if(!state.seen){state.seen=near.map(function(x){return incidentId(x.f,x.index);});save();}}
-function feedState(id,stamp){var element=$(id);if(!element)return false;var time=new Date(stamp).getTime();if(!Number.isFinite(time)){element.textContent="Source update time unavailable — verify on official site";element.className="feed-state warn";return false;}var stale=Date.now()-time>DATA_MAX_AGE||time>Date.now()+60000;element.textContent=(stale?"Stale Feed — Check Official Source · ":"Feed Updated: ")+relTime(stamp);element.className=stale?"feed-state warn":"feed-state";return !stale;}
+function feedState(id,stamp,transport){var element=$(id);if(!element)return false;var time=new Date(stamp).getTime();if(!Number.isFinite(time)){element.textContent="Source update time unavailable — verify on official site";element.className="feed-state warn";return false;}var stale=Date.now()-time>DATA_MAX_AGE||time>Date.now()+60000;element.textContent=(stale?"Stale Feed — Check Official Source · ":"Feed Updated: ")+relTime(stamp)+(transport?" · "+transport:"");element.className=stale?"feed-state warn":"feed-state";return !stale;}
 function preferredFireDistrict(){var l=state.location||DEFAULT,n=String(l.name||"").toLowerCase().trim();
 var hunter=["cessnock","maitland","newcastle","singleton","dungog","muswellbrook","port stephens","lake macquarie","upper hunter"];
 if(hunter.includes(n)||km(l.lat,l.lon,-32.8321,151.3497)<=35)return "Greater Hunter";
@@ -1444,7 +1444,7 @@ async function loadOfficialRfsWarnings(){
   if(!Number.isFinite(age)||age<0||age>DATA_MAX_AGE)throw Error("RFS warning snapshot is stale");
   state.rfsAlerts=data.alerts;state.warningsFresh=true;
   if(state.fireSelected&&state.fireSelected.kind==="warning"&&!state.rfsAlerts[state.fireSelected.index])fireCloseSelection();
-  feedState("rfs-alert-feed-state",data.retrieved_at);
+  feedState("rfs-alert-feed-state",data.retrieved_at,data.transport_label);
   if($("rfs-alerts-list")){
    $("rfs-alerts-list").innerHTML=data.alerts.length?data.alerts.slice(0,35).map(function(alert,i){
     var style=hazardLevelStyle(alert),polygons=hazardWarningPolygons(alert);
@@ -1495,7 +1495,7 @@ async function loadHazards(){if($("fdr-district-select")||$("snapshot-fire-dange
  if(!Number.isFinite(incidentAge)||incidentAge<0||incidentAge>DATA_MAX_AGE)throw Error("RFS incident feed stale");
  state.incidents=data.features;state.lastIncidentFetch=data.retrieved_at;state.incidentsFresh=true;
  if(state.fireSelected&&state.fireSelected.kind==="incident"&&!state.incidents[state.fireSelected.index])fireCloseSelection();
- feedState("rfs-feed-state",data.retrieved_at);renderIncidents();updateMarkers();renderFireAreaMap();}catch(e){state.incidents=[];state.lastIncidentFetch=null;state.incidentsFresh=false;
+ feedState("rfs-feed-state",data.retrieved_at,data.transport_label);renderIncidents();updateMarkers();renderFireAreaMap();}catch(e){state.incidents=[];state.lastIncidentFetch=null;state.incidentsFresh=false;
  if(state.fireSelected&&state.fireSelected.kind==="incident")fireCloseSelection();
  if($("rfs-feed-state"))$("rfs-feed-state").textContent="Incident data unavailable; use the official NSW RFS link below. Check Pages publishing source if persistent.";if($("rfs-feed-state"))$("rfs-feed-state").className="feed-state warn";renderIncidents();updateMarkers();renderFireAreaMap();}if(!$("warnings-list")&&!$("snapshot-warnings"))return;try{var bom=await getJSON("./data/bom.json?cache="+Date.now());if(!Array.isArray(bom.warnings)||!bom.retrieved_at||bom.error)throw Error("BOM feed is unavailable");
 var bomEpoch=new Date(bom.retrieved_at).getTime();

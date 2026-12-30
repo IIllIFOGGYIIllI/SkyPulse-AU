@@ -1,0 +1,32 @@
+const assert=require("node:assert/strict");
+const {createReader,assess,updatedAt,enabled}=require("../assets/emergency-data.js");
+const now=Date.parse("2026-12-30T15:10:00Z"),stamp=m=>new Date(now-m*60000).toISOString(),file="rfs.json";
+const cloud={schema:2,pilot:true,source:"https://www.rfs.nsw.gov.au/feeds/majorIncidents.json",retrieved_at:stamp(10),source_record_count:1,omitted_records:0,degraded_geometry_records:0,features:[{type:"Feature",geometry:{type:"Point",coordinates:[151,-32]},properties:{details:{updated:"31 Dec 2026 02:00"}}}]};
+const pages={retrieved_at:stamp(20),features:[]};
+assert.equal(enabled,false);
+assert.equal(updatedAt("31 Dec 2026 02:00",now),"2026-12-30T15:00:00.000Z");
+assert.equal(updatedAt("1 Jul 2026 09:00",now),"2026-06-30T23:00:00.000Z");
+for(const x of ["5 Apr 2026 02:30","4 Oct 2026 02:30","31 Feb 2026 09:00","31 Dec 2026 08:00"])assert.equal(updatedAt(x,now),null);
+assert.ok(assess(file,cloud,now,true).ok);
+for(const x of [{schema:1},{omitted_records:1},{degraded_geometry_records:1},{source_record_count:2},{retrieved_at:stamp(91)},{retrieved_at:stamp(-1)},{source:"https://example.com"}])assert.equal(assess(file,{...cloud,...x},now,true).ok,false);
+const cap={schema:2,pilot:true,source:"https://www.rfs.nsw.gov.au/feeds/IncidentAlerts.xml",retrieved_at:stamp(2),alerts:[],cancellations:[],rejected_polygons:0};
+assert.ok(assess("rfs-alerts.json",cap,now,true).ok);assert.ok(!assess("rfs-alerts.json",{...cap,rejected_polygons:1},now,true).ok);
+const districts=Array.from({length:21},(_,i)=>({name:"Fixture "+i,rating_today:"High",rating_tomorrow:"High",ban_today:false,ban_tomorrow:null}));
+const fdr={schema:2,pilot:true,source:"https://www.rfs.nsw.gov.au/feeds/fdrToban.xml",retrieved_at:stamp(3),districts};
+assert.ok(assess("fdr.json",fdr,now,true).ok);assert.ok(!assess("fdr.json",{...fdr,districts:districts.slice(1)},now,true).ok);
+async function main(){
+ let calls=[];
+ const reader=(on,c,p)=>createReader({enabled:on,now:()=>now,fetcher:async u=>{calls.push(u);const v=u.startsWith("https:")?c:p;if(v instanceof Error)throw v;return new Response(JSON.stringify(v));}});
+ let r=reader(false,cloud,pages);assert.equal((await r.read(file)).transport,"pages");assert.equal(calls.length,1);assert.ok(!calls[0].startsWith("https:"));
+ calls=[];r=reader(true,cloud,pages);const [a,b]=await Promise.all([r.read(file),r.read(file)]);assert.equal(calls.length,1);assert.equal(a.transport,"collector");assert.equal(b.features[0].properties.details.updated_at,"2026-12-30T15:00:00.000Z");
+ calls=[];r=reader(true,new Error("network"),pages);assert.equal((await r.read(file)).transport,"pages");assert.equal(calls.length,2);
+ r=reader(true,{...cloud,retrieved_at:stamp(45)},pages);assert.equal((await r.read(file)).transport,"pages");
+ r=reader(true,{...cloud,retrieved_at:stamp(45)},{...pages,retrieved_at:stamp(60)});assert.equal((await r.read(file)).transport,"collector");
+ r=reader(true,{...cloud,schema:1},pages);assert.equal((await r.read(file)).transport,"pages");
+ r=reader(true,{...cloud,retrieved_at:stamp(100)},{...pages,retrieved_at:stamp(100)});await assert.rejects(()=>r.read(file),/Neither verified/);
+ let fails=true;r=createReader({enabled:true,now:()=>now,fetcher:async u=>{if(u.startsWith("https:")&&fails)throw Error("offline");return new Response(JSON.stringify(u.startsWith("https:")?cloud:pages));}});
+ assert.equal((await r.read(file)).transport,"pages");fails=false;assert.equal((await r.read(file)).transport,"collector");
+ await assert.rejects(()=>r.read("../private"));
+ console.log("Emergency reader validation, NSW DST, deduplication, fallback, expiry and recovery PASSED.");
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

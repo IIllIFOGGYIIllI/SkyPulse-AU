@@ -18,7 +18,7 @@ pages = ("index.html", "forecast.html", "radar.html", "hazards.html", "news.html
 assets = ("assets/styles.css", "assets/leaflet.css", "assets/app.js",
           "assets/push.js", "assets/push-config.js", "assets/update.js",
           "assets/forecast-compare.js", "assets/forecast-trend.js", "assets/source-health.js",
-          "assets/severe-centre.js", "assets/quarter-hour.js", "assets/tools.js", "assets/tools.css")
+          "assets/severe-centre.js", "assets/emergency-data.js", "assets/quarter-hour.js", "assets/tools.js", "assets/tools.css")
 for page in pages:
     path = ROOT / page
     html = path.read_text(encoding="utf-8")

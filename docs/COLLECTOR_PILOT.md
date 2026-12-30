@@ -22,3 +22,6 @@ Each scheduled event makes one bounded official request and one KV write. Approx
 Setup already complete: GitHub-connected skypulse-au-collector and skypulse-au-snapshots KV namespace. Do not recreate them. Preview URLs disabled in v2. No new subscriptions, paid hosting, personal data or arbitrary proxy. Local tests: npm install in collector, then npm test.
 
 References: https://www.rfs.nsw.gov.au/news-and-media/stay-up-to-date/feeds ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/kv/platform/limits/
+
+## Phase 3 — production adapter in verification mode
+On 31 December 2026 the user supplied live schema-2 health confirming all three feeds: 60 incidents, 25 mapped areas, no omissions/degraded geometry, 60 detailed records, zero CAP records and 21 districts. The shared website reader prepares strict collector validation, Sydney wall-clock timestamp conversion, bounded timeouts, per-feed fallback and automatic recovery. It remains disabled by default. CI tests fixture failures and performs a non-blocking live shadow audit against same-run Pages snapshots. Different retrieval times may legitimately change record counts. Check actual Worker CPU/error/quota metrics before promotion. Existing notification and Worker code unchanged.

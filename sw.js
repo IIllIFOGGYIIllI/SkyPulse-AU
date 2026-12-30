@@ -4,7 +4,7 @@
 const CACHE="skypulse-shell-__SKYPULSE_BUILD__";
 const PREFIX="skypulse-shell-";
 const SHELL=["./","./index.html","./offline.html","./assets/styles.css",
-"./assets/leaflet.css","./assets/app.js","./assets/clouds.js","./assets/push.js","./assets/push-config.js",
+"./assets/leaflet.css","./assets/app.js","./assets/emergency-data.js","./assets/clouds.js","./assets/push.js","./assets/push-config.js",
 "./assets/update.js","./assets/forecast-compare.js","./assets/forecast-trend.js","./assets/source-health.js","./assets/severe-centre.js","./assets/quarter-hour.js","./assets/icon.svg","./manifest.webmanifest",
 "./forecast.html","./radar.html","./hazards.html","./news.html","./settings.html","./privacy.html",
 "./terms.html","./sources.html","./tools.html","./intelligence.html","./weather-maps.html","./air-quality.html","./marine.html","./history.html","./activities.html","./locations.html","./status.html", "./assets/tools.js","./assets/tools.css"];

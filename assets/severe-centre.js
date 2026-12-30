@@ -78,9 +78,9 @@ function qualified(d,field){
 async function fetchFeed(item){
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),9000);
  try{
-  const res=await fetch("./data/"+item.path+"?v="+Date.now(),{signal:c.signal,cache:"no-store"});
-  if(!res.ok)throw Error("HTTP "+res.status);
-  const data=await res.json();
+  let data;
+  if(window.SkyPulseEmergency&&item.id!=="bom")data=await window.SkyPulseEmergency.read(item.path);
+  else{const res=await fetch("./data/"+item.path+"?v="+Date.now(),{signal:c.signal,cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);data=await res.json();}
   if(!qualified(data,item.field))throw Error("Unavailable or stale");
   return {ok:true,data,checked:Date.parse(data.retrieved_at)};
  }catch(error){return {ok:false,error:String(error?.message||error)};}
@@ -127,7 +127,7 @@ function render(x){
    const record=sourceData[s.id],item=document.createElement("div");
    item.className="severe-source-item";item.dataset.status=record.ok?"recent":"unavailable";
    const name=document.createElement("strong");name.textContent=s.id==="cap"?"RFS Warning Areas":s.id==="incidents"?"RFS Incidents":s.id==="danger"?"Fire Danger":"BOM Notices";
-   const status=document.createElement("span");status.textContent=record.ok?"Retrieved "+date(record.checked):"Unavailable / Stale";
+   const status=document.createElement("span");status.textContent=record.ok?"Retrieved "+date(record.checked)+(record.data.transport_label?" · "+record.data.transport_label:""):"Unavailable / Stale";
    item.append(name,status);services.append(item);
   }
  }

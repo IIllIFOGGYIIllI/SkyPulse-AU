@@ -26,9 +26,10 @@ function evaluate(data,source){
 async function inspect(source){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
  try{
-  const result=await fetch("./data/"+source.file+"?health="+Date.now(),{cache:"no-store",signal:ctrl.signal});
-  if(!result.ok)throw Error("HTTP "+result.status);
-  return evaluate(await result.json(),source);
+  let data;
+  if(window.SkyPulseEmergency&&["rfs","fdr","cap"].includes(source.id))data=await window.SkyPulseEmergency.read(source.file);
+  else{const result=await fetch("./data/"+source.file+"?health="+Date.now(),{cache:"no-store",signal:ctrl.signal});if(!result.ok)throw Error("HTTP "+result.status);data=await result.json();}
+  const state=evaluate(data,source);if(data.transport_label)state.info+=" · "+data.transport_label+(data.fallback_reason?" · "+data.fallback_reason:"");return state;
  }catch{return {kind:"unavailable",label:"Unavailable",info:"Cannot verify this feed. Open its publisher's official site."};}
  finally{clearTimeout(timer);}
 }
