@@ -121,6 +121,32 @@ try {
     await page.close();
   }
   await extraContext.close();
+  for(const width of [1280,1440,1920]){
+    const desktop=await browser.newContext({viewport:{width,height:900}});
+    const page=await desktop.newPage();
+    const errors=[];page.on("pageerror",e=>errors.push(e.message));
+    await page.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
+    await page.goto("http://127.0.0.1:8765/index.html",{waitUntil:"domcontentloaded"});
+    await page.waitForTimeout(180);
+    const hero=await page.locator(".hero-card").boundingBox(),hazards=await page.locator("#overview-hazard-snapshot").boundingBox(),hourly=await page.locator("#today-hourly").boundingBox(),detail=await page.locator("#today-detail-section").boundingBox(),daily=await page.locator("#today-daily").boundingBox();
+    if(!hero||!hazards||Math.abs(hero.y-hazards.y)>2||hazards.x<hero.x+hero.width-2)throw Error("Desktop weather/hazards are not side by side at "+width);
+    if(hero.y>220||hero.height>580)throw Error("Desktop weather hero is too tall or too low at "+width+": "+JSON.stringify(hero));
+    if(!hourly||!detail||!daily||Math.abs(detail.y-daily.y)>2||daily.x<detail.x+detail.width-2)throw Error("Desktop optional cards do not form the intended grid at "+width);
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error("Desktop overflow at "+width);
+    if(width===1280){
+      await page.locator("#dashboard-edit").click();
+      await page.locator("#dashboard-options input").nth(1).uncheck();
+      if(await page.locator("#today-detail-section").isVisible())throw Error("Desktop dashboard visibility setting ignored");
+      await page.reload({waitUntil:"domcontentloaded"});
+      if(await page.locator("#today-detail-section").isVisible())throw Error("Desktop dashboard visibility did not persist");
+      await page.locator("#dashboard-edit").click();await page.locator("#dashboard-reset").click();
+      if(!(await page.locator("#today-detail-section").isVisible()))throw Error("Desktop dashboard reset failed");
+      await page.setViewportSize({width:390,height:800});
+      await page.waitForFunction(()=>document.querySelector("#overview-hazard-home")?.nextElementSibling?.id==="overview-hazard-snapshot");
+    }
+    if(errors.length)throw Error("Desktop JS errors: "+errors.join(" | "));
+    await desktop.close();console.log("Desktop overview grid and preference checks passed at "+width+"px.");
+  }
   console.log("SkyPulse core and extended page responsive checks PASSED.");
 } finally {
   if(browser)await browser.close();

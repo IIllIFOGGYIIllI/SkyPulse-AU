@@ -61,3 +61,17 @@ for polygon in (
     info.find("area/polygon").text=polygon
     assert sync_warnings.polygons_from_info(info)==[], "Invalid CAP geometry must not become a partial warning ring"
 print("CAP invalid vertex and degenerate polygon checks PASSED.")
+
+# RFS documents blank responses when no warnings are published. A strict empty
+# envelope is allowed; unrelated markup or a malformed feed remains unavailable.
+for raw in (b"", b"  ", b"<?xml version='1.0'?><alerts/>", b"<incidents/>"):
+    assert sync_warnings.parse_rfs_document(raw) == []
+assert len(sync_warnings.parse_rfs_document(b"<alerts><alert><identifier>fixture</identifier></alert></alerts>")) == 1
+for raw in (b"<html><body>Access denied</body></html>", b"<error/>", b"<alerts><error>Unavailable</error></alerts>", b"<alerts>Unavailable</alerts>", b"<alerts status='error'/>"):
+    try:
+        sync_warnings.parse_rfs_document(raw)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unexpected CAP envelope must not become a verified empty feed")
+print("CAP blank, empty envelope and unexpected-document regression checks PASSED.")

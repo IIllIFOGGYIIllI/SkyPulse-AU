@@ -363,8 +363,16 @@ function setupDashboard(){
  toggle.addEventListener("click",()=>{editor.hidden=!editor.hidden;toggle.setAttribute("aria-expanded",String(!editor.hidden));});
  $("dashboard-reset").addEventListener("click",()=>{layout=defaults.map(x=>({id:x[0],visible:true}));save();});apply();
 }
+function setupDesktopOverview(){
+ var hero=$("overview-hero-grid"),snapshot=$("overview-hazard-snapshot"),home=$("overview-hazard-home");
+ if(!hero||!snapshot||!home)return;
+ var wide=window.matchMedia("(min-width:1200px)");
+ function arrange(){if(wide.matches){hero.append(snapshot);}else if(snapshot.previousElementSibling!==home){home.after(snapshot);}}
+ if(wide.addEventListener)wide.addEventListener("change",arrange);else wide.addListener(arrange);
+ arrange();
+}
 function setupVisualControls(){
- setupDashboard();
+ setupDashboard();setupDesktopOverview();
  var expand=$("radar-focus-map"),layers=$("radar-open-layers");
  if(expand)expand.addEventListener("click",()=> $("map-fullscreen")?.click());
  if(layers)layers.addEventListener("click",()=>{var b=$("map-layers-button");if(b){$("map-viewport")?.scrollIntoView({block:"center"});if(b.getAttribute("aria-expanded")!=="true")b.click();b.focus({preventScroll:true});}});

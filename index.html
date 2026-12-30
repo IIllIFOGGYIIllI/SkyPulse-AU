@@ -57,7 +57,7 @@
           
 
 
-          <div class="hero-grid">
+          <div class="hero-grid" id="overview-hero-grid">
             <article class="card hero-card">
               <div class="hero-aura"></div><div class="sky-motion" aria-hidden="true"></div><div class="hero-top"><div><h1 class="today-location" id="heading-location">Cessnock</h1><span class="mini-tag" id="current-date">—</span></div><span class="mini-tag subtle">Model Estimate</span></div>
               <div class="hero-main"><div><div class="temp-line"><span id="current-temp">--</span><sup>°C</sup></div><div class="condition" id="current-description">Fetching Forecast…</div><p id="feels-like">Feels Like —</p></div><div class="hero-weather" id="weather-symbol" aria-hidden="true">☀</div></div>
@@ -69,7 +69,7 @@
   <div class="forecast-integrity-times"><span><b>Model Valid At</b><span id="forecast-model-time">—</span></span><span><b>Checked At</b><span id="forecast-checked-time">—</span></span></div>
   <button type="button" id="forecast-retry" class="outline-button forecast-integrity-retry">↻ Refresh Forecast</button>
 </div></details><div class="today-quick-links"><a href="#severe-centre">Official Warnings &amp; Source Status ↗</a><a href="./locations.html">Saved Locations ↗</a><a href="./tools.html">All Weather Tools ↗</a></div>
-<div class="dashboard-controls"><button id="dashboard-edit" class="outline-button" type="button" aria-expanded="false" aria-controls="dashboard-editor">Customise Dashboard</button></div><div id="dashboard-editor" class="card dashboard-editor" hidden><h3>Arrange Your Weather Cards</h3><p class="muted">Choose the order and visibility of optional weather cards. Current conditions and official warnings always remain available.</p><div id="dashboard-options"></div><button type="button" id="dashboard-reset" class="outline-button">Restore Default Layout</button></div><article class="card today-preview" id="today-hourly" aria-labelledby="today-hourly-title"><div class="card-title-row"><div><h2 id="today-hourly-title">Hourly Forecast</h2><p class="muted">Next available model hours</p></div></div><div class="today-hour-grid" id="today-hour-preview" aria-live="polite"><span class="muted">Loading forecast…</span></div><a class="today-primary-link" href="./forecast.html#hourly-forecast">View Full Hourly Forecast ↗</a></article>
+<div class="dashboard-controls"><button id="dashboard-edit" class="outline-button" type="button" aria-expanded="false" aria-controls="dashboard-editor">Customise Dashboard</button></div><div id="dashboard-editor" class="card dashboard-editor" hidden><h3>Arrange Your Weather Cards</h3><p class="muted">Choose the order and visibility of optional weather cards. Current conditions and official warnings always remain available.</p><div id="dashboard-options"></div><button type="button" id="dashboard-reset" class="outline-button">Restore Default Layout</button></div><div class="dashboard-card-grid" id="dashboard-cards"><article class="card today-preview" id="today-hourly" aria-labelledby="today-hourly-title"><div class="card-title-row"><div><h2 id="today-hourly-title">Hourly Forecast</h2><p class="muted">Next available model hours</p></div></div><div class="today-hour-grid" id="today-hour-preview" aria-live="polite"><span class="muted">Loading forecast…</span></div><a class="today-primary-link" href="./forecast.html#hourly-forecast">View Full Hourly Forecast ↗</a></article>
 <section id="today-detail-section" class="today-details" aria-labelledby="today-details-title"><h2 id="today-details-title">Current Details</h2><p class="muted">Numerical model estimates · rainfall and peak UV refer to the forecast day</p><div class="metric-grid">
               <article class="card metric"><div class="metric-top"><span>WIND SPEED</span><span class="metric-icon">≋</span></div><div class="metric-value" id="wind-speed">—</div><div class="metric-sub" id="wind-gust">Gusts —</div><div class="wind-compass" id="today-wind-compass" aria-hidden="true"><span>N</span><span>E</span><span>S</span><span>W</span><i id="today-wind-arrow"></i></div></article>
               <article class="card metric"><div class="metric-top"><span>HUMIDITY</span><span class="metric-icon">◉</span></div><div class="metric-value" id="humidity">—</div><div class="metric-sub">Relative Humidity</div></article>
@@ -88,7 +88,7 @@
             </article>
 </section>
 <article class="card today-preview" id="today-daily" aria-labelledby="today-daily-title"><div class="card-title-row"><div><h2 id="today-daily-title">Daily Forecast</h2><p class="muted">Next five local forecast days · peak hourly rain chance</p></div></div><div id="today-daily-preview" aria-live="polite"><span class="muted">Loading forecast…</span></div><a class="today-primary-link" href="./forecast.html#daily-forecast">View Full Daily Forecast ↗</a></article>
-<div id="dashboard-end"></div><div class="next-six-overview" aria-labelledby="next-six-heading">
+<div id="dashboard-end" hidden></div></div><div class="next-six-overview" aria-labelledby="next-six-heading">
   <div class="next-six-heading"><div><div class="eyebrow">SHORT-TERM OUTLOOK</div><h2 id="next-six-heading">Next 6 Hours</h2><p>Modelled trends from hourly forecast values, not radar nowcasting.</p></div><a href="./forecast.html">Detailed Forecast ↗</a></div>
   <div class="next-six-grid">
     <div><span>Highest Hourly Rain Chance</span><strong id="overview-next-rain-chance">—</strong></div>
@@ -122,14 +122,14 @@
               <div class="tomorrow-facts"><div><span>Chance of Rain</span><strong id="tomorrow-rain-chance">—</strong></div><div><span>Forecast Rainfall</span><strong id="tomorrow-rain-amount">—</strong></div><div><span>Maximum Wind Gust</span><strong id="tomorrow-gust">—</strong></div><div><span>Peak UV</span><strong id="tomorrow-uv">—</strong></div></div>
               <p class="data-footnote">Automatically generated from numerical weather models. Not an official Bureau of Meteorology forecast or warning.</p>
             </article>
-            <article class="card local-warnings-panel">
+            <div id="overview-hazard-home" hidden></div><article class="card local-warnings-panel" id="overview-hazard-snapshot">
               <div class="card-title-row"><div><div class="eyebrow">EMERGENCY AWARENESS</div><h2>Local Hazard Snapshot</h2><p class="muted">Current status of available official information</p></div><span class="source-badge">NSW</span></div>
               <div class="hazard-snapshot-list">
                 <div class="hazard-snapshot-item"><span class="hazard-symbol">🔥</span><div><b>NSW RFS Incidents</b><p id="snapshot-incidents">Loading Incident Data…</p></div><a href="./hazards.html">View ↗</a></div>
                 <div class="hazard-snapshot-item"><span class="hazard-symbol">⚠️</span><div><b>Official Weather Warnings</b><p id="snapshot-warnings">Checking Warning Feed…</p></div><a href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener">BOM ↗</a></div>
                 <div class="hazard-snapshot-item"><span class="hazard-symbol">🌡️</span><div><b>Fire Danger Ratings &amp; Total Fire Bans</b><p id="snapshot-fire-danger">Check Official Fire Danger Ratings</p></div><a href="https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans" target="_blank" rel="noopener">RFS ↗</a></div>
               </div>
-              <p class="data-footnote">An empty incident list or an unavailable warning feed does not mean the area is safe. Call 000 for emergencies.</p>
+              <p class="data-footnote">An empty incident list or an unavailable warning feed does not mean the area is safe. Call 000 for emergencies.</p><a class="dashboard-warning-link" href="#severe-centre">Official Warning Areas &amp; Source Details ↗</a>
             </article>
             <article class="card official-panel" id="official-observations">
               <div class="card-title-row"><div><div class="eyebrow">OFFICIAL STATION RECORDS</div><h2>Measured Weather Observations</h2><p class="muted" id="official-station-name">Cessnock Airport AWS · Bureau of Meteorology</p></div><span class="source-badge">BOM OBSERVATIONS</span></div>

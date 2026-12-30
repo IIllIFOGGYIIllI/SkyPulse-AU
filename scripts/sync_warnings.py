@@ -115,22 +115,40 @@ def area_names_from_info(info):
     return areas[:8]
 
 
+def parse_rfs_document(content):
+    """Accept blank feeds and narrowly recognised empty RFS XML containers.
+
+    RFS documents blank warning feeds when no warnings are published.
+    Do not accept arbitrary HTML, error XML, or an unfamiliar non-empty document.
+    See https://www.rfs.nsw.gov.au/news-and-media/stay-up-to-date/feeds
+    """
+    if not content.strip():
+        return []
+    root = ET.fromstring(content)
+    alerts = [node for node in root.iter() if local(node.tag) == "alert"]
+    if alerts:
+        return alerts
+    tag = local(root.tag).lower()
+    if tag in ("alerts", "incidents") and len(root) == 0 and not (root.text or "").strip() and not root.attrib:
+        return []
+    # Structural diagnostics only: never log the actual warning text or HTML.
+    children = ",".join(local(child.tag)[:40] for child in list(root)[:8])
+    raise ValueError("Unexpected CAP envelope: root=" + tag[:50] + "; children=" + children + "; bytes=" + str(len(content)))
+
+
 def load_rfs():
     try:
         content = download(RFS)
-        if not content.strip():
-            # RFS documents that an empty response can mean no warning polygons.
-            dump("rfs-alerts.json", {"source": RFS, "retrieved_at": iso(), "alerts": [],
-                 "note": "Empty source response; check official NSW RFS for authoritative status."})
+        records = parse_rfs_document(content)
+        if not records:
+            dump("rfs-alerts.json", {"source": RFS, "retrieved_at": iso(), "alerts": [], "cancellations": [],
+                 "note": "No warning records in the source response; check official NSW RFS for authoritative status.",
+                 "attribution": "© State of New South Wales (NSW Rural Fire Service). For current information go to www.rfs.nsw.gov.au."})
+            print("RFS CAP warning alerts: 0 (blank or recognised empty envelope; not an all-clear)")
             return
-        root = ET.fromstring(content)
-        if not any(local(node.tag) == "alert" for node in root.iter()):
-            raise ValueError("Non-empty CAP response contains no alert elements")
         alerts = []
         cancellations = []
-        for alert in root.iter():
-            if local(alert.tag) != "alert":
-                continue
+        for alert in records:
             status = value(alert, "status")
             msg_type = value(alert, "msgType")
             if status != "Actual" or msg_type in ("Error", "Ack"):
